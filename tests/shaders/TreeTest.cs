@@ -162,6 +162,7 @@ namespace CS1Visuals
                 }
 
             r += Swap(shrink, new Material(show), game._kinds);
+            r += Shade();
             r += Look(game, new Material(show), new Material[] { null, null }, oldColor, oldDirections, own, plain);
             r += "all copies in " + Time(delegate { own.MakeSmaller(); }, own.Color).ToString("0.00") + " ms, the picture itself in " + Time(delegate { game.Draw(own.Color, own.Directions); }, own.Color).ToString("0.00") + " ms at 2048, " + Time(delegate { game.Draw(oldColor, oldDirections); }, oldColor).ToString("0.00") + " ms at 512\r\n";
             Atlas large = new Atlas(4096, 0, new Material(shrink));
@@ -278,6 +279,81 @@ namespace CS1Visuals
             finally { Camera.onPreCull -= before; }
             foreach (GameObject g in new GameObject[] { host, far, eye.gameObject }) DestroyImmediate(g);
             return r;
+        }
+
+        // Like the game's shader for distant trees: the color of the shade is not among its properties.
+        private const string Shaded = @"Shader ""Hidden/TreeShaded""
+{
+    Properties { _MainTex ("""", 2D) = ""white"" {} _XYCAMap ("""", 2D) = ""white"" {} _ShadowAMap ("""", 2D) = ""white"" {} }
+    SubShader
+    {
+        Cull Off ZTest Always ZWrite Off
+        Pass { CGPROGRAM
+            #pragma vertex vert_img
+            #pragma fragment frag
+            #include ""UnityCG.cginc""
+            float4 _AmbientColor;
+            float4 frag(v2f_img i) : SV_Target { return _AmbientColor; }
+            ENDCG }
+    }
+}";
+
+        /// <summary>Runs the real TreeShade: trees get the new light, everything else keeps the game's, and afterwards trees do too.</summary>
+        private static string Shade()
+        {
+            File.WriteAllText("Assets/TreeShaded.shader", Shaded);
+            AssetDatabase.Refresh();
+            Shader shaded = Shader.Find("Hidden/TreeShaded");
+            GameObject host = new GameObject("game");
+            TreeManager.instance = host.AddComponent<TreeManager>();
+            Material group = RenderManager.instance.m_groupLayerMaterials[15] = new Material(shaded), lod = new Material(shaded), smoke = new Material(shaded);
+            Texture2D old = new Texture2D(4, 4), later = new Texture2D(4, 4);
+            lod.mainTexture = old;
+            lod.EnableKeyword("MULTI_INSTANCE");
+            PrefabCollection<TreeInfo>.All.Clear();
+            PrefabCollection<TreeInfo>.All.Add(new TreeInfo { m_lodMaterial = lod });
+            PrefabCollection<TreeInfo>.All.Add(new TreeInfo());
+            UnityEngine.Rendering.AmbientMode mode = RenderSettings.ambientMode;
+            Color sky = RenderSettings.ambientSkyColor, dark = new Color(0.2f, 0.25f, 0.3f), light = new Color(0.5f, 0.55f, 0.6f);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            // What the game does with the light of the frame, and what a shader then gets.
+            Color wanted = Game(light, 0.7f, smoke), before = Game(dark, 0.7f, smoke);
+            RenderSettings.ambientSkyColor = light;
+            TreeShade shade = new TreeShade();
+            shade.BeforeDrawing();
+            shade.BeforeDrawing();
+            string r = Result(Far(wanted, before) > 0.05f && Far(Seen(group), wanted) < 0.004f && Far(Seen(lod), wanted) < 0.004f, "distant trees get the light in the shade of this frame, " + Seen(group) + " in place of " + before);
+            r += Result(Mathf.Abs(Seen(group).a - 0.7f) < 0.004f, "and keep how dark the game's shadows are, " + Seen(group).a.ToString("0.00"));
+            r += Result(Far(Seen(smoke), before) < 0.004f, "smoke keeps the game's color");
+            lod.mainTexture = later;
+            shade.Remove();
+            r += Result(Far(Seen(group), before) < 0.004f && Far(Seen(lod), before) < 0.004f, "turning the mod off gives distant trees the game's color again");
+            Color next = Game(light, 0.4f, smoke);
+            r += Result(Far(Seen(lod), next) < 0.004f && Mathf.Abs(Seen(lod).a - 0.4f) < 0.004f, "and they follow the game from then on");
+            r += Result(lod.mainTexture == later && lod.IsKeywordEnabled("MULTI_INSTANCE"), "with the pictures they had last");
+            RenderSettings.ambientSkyColor = sky;
+            RenderSettings.ambientMode = mode;
+            DestroyImmediate(host);
+            return r;
+        }
+
+        private static Color Game(Color light, float shadows, Material plain)
+        {
+            Color c = light.linear;
+            c.a = shadows;
+            Shader.SetGlobalColor("_AmbientColor", c);
+            return Seen(plain);
+        }
+
+        private static Color Seen(Material m)
+        {
+            RenderTexture t = new RenderTexture(4, 4, 0, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear);
+            Graphics.Blit(Texture2D.whiteTexture, t, m);
+            RenderTexture.active = t;
+            Texture2D p = new Texture2D(4, 4, TextureFormat.RGBAFloat, false, true);
+            p.ReadPixels(new Rect(0, 0, 4, 4), 0, 0);
+            RenderTexture.active = null;
+            return p.GetPixel(1, 1);
         }
 
         private static bool Same(Color[] a, Color[] b)

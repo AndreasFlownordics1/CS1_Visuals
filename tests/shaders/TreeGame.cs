@@ -13,12 +13,18 @@ public static class PrefabCollection<T> where T : class
     public static T GetPrefab(uint i) { return All[(int)i]; }
 }
 
+public class RenderManager
+{
+    public static RenderManager instance = new RenderManager();
+    public Material[] m_groupLayerMaterials = new Material[32];
+}
+
 [ExecuteInEditMode]
 public class TreeManager : MonoBehaviour
 {
     public static TreeManager instance;
     public RenderTexture m_renderDiffuseTexture, m_renderXycaTexture, m_renderShadowTexture;
-    public int ID_XYCAMap, ID_ShadowAMap;
+    public int ID_XYCAMap, ID_ShadowAMap, m_treeLayer = 15;
     /// <summary>Draws all trees: 0 color, 1 directions, 3 shadows.</summary>
     public Action<int> Paint;
     public int Times;

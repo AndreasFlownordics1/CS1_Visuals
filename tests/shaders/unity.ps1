@@ -17,7 +17,7 @@ Copy-Item "$root\assets\cs1_visuals" "$project\Bundle" -Force
 # Unity skips image effects outside play mode unless the component asks for them. Everything else is the real file.
 # Sorting the stand-ins into the same folder keeps them in the same assembly.
 # Outside play mode Unity also only removes things at once.
-foreach ($pair in @(@('Effects', 'FinishOnCamera'), @('Atlas', 'AtlasCamera'), @('DistantTrees', 'DistantTrees'), @('Smoothing', 'Smoothing'), @('GroundPaint', 'GroundPaint'), @('Ground', 'Ground'), @('Reflections', 'Reflections'), @('Water', 'Water'), @('Skies', 'Skies'), @('DistrictLines', 'DistrictLines'), @('RoadMaps', 'RoadMaps'))) {
+foreach ($pair in @(@('Effects', 'FinishOnCamera'), @('Atlas', 'AtlasCamera'), @('DistantTrees', 'DistantTrees'), @('TreeShade', 'TreeShade'), @('Smoothing', 'Smoothing'), @('GroundPaint', 'GroundPaint'), @('Ground', 'Ground'), @('Reflections', 'Reflections'), @('Water', 'Water'), @('Skies', 'Skies'), @('DistrictLines', 'DistrictLines'), @('RoadMaps', 'RoadMaps'))) {
     $code = Get-Content "$root\src\Visuals\$($pair[0]).cs" -Raw
     foreach ($name in 'AtlasCamera', 'FinishOnCamera') { $code = $code.Replace("public class $name", "[ExecuteInEditMode] public class $name") }
     $code = $code.Replace('Object.Destroy(', 'Object.DestroyImmediate(')

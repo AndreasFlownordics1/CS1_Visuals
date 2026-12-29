@@ -108,6 +108,7 @@ namespace CS1Visuals
         private GameState _state;
         private Effects _effects;
         private DistantTrees _trees;
+        private TreeShade _treeShade;
         private Distances _distances;
         private CityView _view;
         private NorthernLights _northern;
@@ -162,6 +163,7 @@ namespace CS1Visuals
             _camera = Camera.main;
             _effects = Effects.Load(_camera);
             _trees = new DistantTrees(_effects == null ? null : _effects.Shrink);
+            _treeShade = new TreeShade();
             try { _distances = new Distances(); }
             catch (Exception e) { DropDistances(e); }
             try { Additive.Begin(); GlassLod.Use(Settings); GlassLod.Begin(); }
@@ -252,6 +254,8 @@ namespace CS1Visuals
             catch (Exception e) { Mod.Log("Restore failed. " + e); }
             try { if (_trees != null) _trees.Remove(); }
             catch (Exception e) { Mod.Log("The game's distant trees could not be put back. " + e); }
+            try { if (_treeShade != null) _treeShade.Remove(); }
+            catch (Exception e) { Mod.Log("The shade of distant trees could not be put back. " + e); }
             try { if (_distances != null) _distances.Restore(); }
             catch (Exception e) { Mod.Log("The game's distances could not be put back. " + e); }
             try { Additive.End(); GlassLod.End(); LodWorld.ClearScreenshot(); }
@@ -385,6 +389,7 @@ namespace CS1Visuals
             {
                 _state.BeforeDrawing();
                 _trees.BeforeDrawing();
+                _treeShade.BeforeDrawing();
                 if (_view != null)
                 {
                     try { _view.BeforeDrawing(); }
