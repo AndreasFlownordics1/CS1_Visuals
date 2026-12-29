@@ -1,0 +1,90 @@
+<!doctype html><meta charset="utf8"><title>CS1_Visuals shader test</title>
+<body style="margin:0;background:#222;color:#eee;font:14px sans-serif"><div id="out"></div><script>
+const core = /*CORE*/;
+const W = 2560, H = 1280, FAR = 5000, TAN = Math.tan(22.5 * Math.PI / 180);
+const canvas = Object.assign(document.createElement('canvas'), {width: W, height: H});
+const gl = canvas.getContext('webgl2', {preserveDrawingBuffer: true});
+gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear');
+const shim = `#version 300 es
+precision highp float; precision highp int;
+#define float2 vec2
+#define float3 vec3
+#define float4 vec4
+#define lerp mix
+#define frac fract
+#define saturate(x) clamp(x, 0.0, 1.0)
+uniform vec4 _Lens, _AoSize, _Ao, _Full, _Sharp; uniform sampler2D tDepth, tAo, tColor; in vec2 uv; out vec4 result;
+float EyeDepth(vec2 p) { return textureLod(tDepth, p, 0.0).r; }
+vec2 AoTap(vec2 p) { return textureLod(tAo, p, 0.0).rg; }
+vec3 ColorTap(vec2 p) { return textureLod(tColor, p, 0.0).rgb; }
+`;
+// Boxes on a street grid. x is depth, yzw is color.
+const scene = `
+uniform vec3 uEye; uniform vec2 uLook;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+float box(vec3 p, vec3 b) { vec3 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0); }
+float height(vec2 c) { return hash(c) < 0.25 ? 0.4 : 4.0 + 26.0 * hash(c + 7.0) * hash(c + 3.0); }
+float map(vec3 p) {
+  float d = p.y; vec2 c = floor(p.xz / 24.0);
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+    vec2 k = c + vec2(i, j); float h = height(k); vec3 q = p - vec3((k.x + 0.5) * 24.0, 0.0, (k.y + 0.5) * 24.0);
+    d = min(d, box(q - vec3(0, h * 0.5, 0), vec3(8.0, h * 0.5, 8.0)));
+    if (h > 5.0) { d = min(d, box(q - vec3(0, 1.5, 9.0), vec3(3.0, 0.15, 1.5))); d = min(d, box(q - vec3(3.0, h + 1.0, 2.0), vec3(1.5, 1.0, 2.0))); }
+  }
+  return d; }
+void main() {
+  float cy = cos(uLook.x), sy = sin(uLook.x), cp = cos(uLook.y), sp = sin(uLook.y);
+  vec3 f = vec3(sy * cp, -sp, cy * cp), r = vec3(cy, 0, -sy), u = cross(f, r);
+  vec3 ray = f + r * (uv.x * 2. - 1.) * _Lens.x + u * (uv.y * 2. - 1.) * _Lens.y; float len = length(ray); vec3 dir = ray / len;
+  float t = 0.1; bool hit = false;
+  for (int i = 0; i < 260; i++) { float d = map(uEye + dir * t); if (d < 0.0004 * t) { hit = true; break; } t += d * 0.95; if (t > float(${FAR})) break; }
+  if (!hit) { result = vec4(float(${FAR}), 0.55, 0.7, 0.85); return; }
+  vec3 p = uEye + dir * t; vec2 e = vec2(0.02, 0);
+  vec3 n = normalize(vec3(map(p + e.xyy) - map(p - e.xyy), map(p + e.yxy) - map(p - e.yxy), map(p + e.yyx) - map(p - e.yyx)));
+  vec3 L = normalize(vec3(0.5, 0.8, -0.4)); vec3 a = p.y < 0.35 ? vec3(0.32) : 0.4 + 0.3 * vec3(hash(floor(p.xz / 24.) + 1.), hash(floor(p.xz / 24.) + 2.), hash(floor(p.xz / 24.) + 4.));
+  result = vec4(t / len, a * (0.45 + 0.55 * max(dot(n, L), 0.0))); }`;
+function program(body, withCore) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, '#version 300 es\nout vec2 uv; void main(){ vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0; uv = p; gl_Position = vec4(p * 2. - 1., 0, 1); }'], [gl.FRAGMENT_SHADER, shim + (withCore ? core : '') + body]]) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
+function target(w, h) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, w, h);
+  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+  for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return {t, f, w, h}; }
+const P = { scene: program(scene, false),
+  split: program('void main(){ result = vec4(textureLod(tDepth, uv, 0.).yzw, 1.); }', false),
+  ao: program('void main(){ result = vec4(CornerShading(uv), 0., 1.); }', true),
+  bx: program('void main(){ result = vec4(BlurCorners(uv, vec2(1., 0.)), 0., 1.); }', true),
+  by: program('void main(){ result = vec4(BlurCorners(uv, vec2(0., 1.)), 0., 1.); }', true),
+  mix: program('void main(){ result = vec4(ApplyCorners(ColorTap(uv), CornersAtFullSize(uv)), 1.); }', true),
+  open: program('void main(){ result = vec4(vec3(CornersAtFullSize(uv)), 1.); }', true),
+  sharp: program('void main(){ result = vec4(Sharpen(uv), 1.); }', true),
+  show: program('void main(){ result = vec4(pow(ColorTap(uv), vec3(1. / 2.2)), 1.); }', false) };
+const T = { depth: target(W, H), color: target(W, H), a: target(W / 2, H / 2), b: target(W / 2, H / 2), full: target(W, H), last: target(W, H) };
+function draw(p, to, tex, o) { gl.useProgram(p); gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : null); gl.viewport(0, 0, to ? to.w : W, to ? to.h : H);
+  const set = (n, v) => { const l = gl.getUniformLocation(p, n); if (l) gl['uniform' + v.length + 'fv'](l, v); };
+  set('_Lens', [TAN * W / H, TAN, 0, 0]); set('_AoSize', [W / 2, H / 2, 2 / W, 2 / H]); set('_Full', [W, H, 1 / W, 1 / H]);
+  set('_Ao', [o.radius, o.strength, H / 4 / TAN, FAR]); set('_Sharp', [o.sharp || 0, 0, 0, 0]); set('uEye', o.eye); set('uLook', o.look);
+  let i = 0; for (const n in tex) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[n].t); gl.uniform1i(gl.getUniformLocation(p, n), i++); }
+  gl.drawArrays(gl.TRIANGLES, 0, 3); }
+function read(t) { const a = new Float32Array(t.w * t.h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, t.f); gl.readPixels(0, 0, t.w, t.h, gl.RGBA, gl.FLOAT, a); return a; }
+window.render = function (o, what) {
+  draw(P.scene, T.depth, {}, o); draw(P.split, T.color, {tDepth: T.depth}, o);
+  draw(P.ao, T.a, {tDepth: T.depth}, o); draw(P.bx, T.b, {tAo: T.a}, o); draw(P.by, T.a, {tAo: T.b}, o);
+  draw(P.mix, T.full, {tDepth: T.depth, tAo: T.a, tColor: T.color}, o);
+  let from = T.full;
+  if (what === 'before') from = T.color;
+  if (what === 'open') { draw(P.open, T.last, {tDepth: T.depth, tAo: T.a}, o); from = T.last; }
+  if (what === 'sharp') { draw(P.sharp, T.last, {tColor: T.full}, o); from = T.last; }
+  draw(P.show, null, {tColor: from}, o); return from; };
+window.stats = function (o) { render(o, 'open'); const a = read(T.last), z = read(T.depth); let n = 0, sum = 0, bad = 0, low = 1, sky = 1;
+  for (let i = 0; i < a.length; i += 4) { const v = a[i]; if (!(v >= 0 && v <= 1.0001)) bad++; if (z[i] >= FAR) sky = Math.min(sky, v); else { n++; sum += v; low = Math.min(low, v); } }
+  return {mean: +(sum / n).toFixed(3), lowest: +low.toFixed(3), sky: +sky.toFixed(3), bad}; };
+const VIEWS = { street: {eye: [1, 9, -60], look: [0.12, 0.12]}, city: {eye: [0, 160, -200], look: [0.3, 0.6]}, far: {eye: [0, 900, -1500], look: [0.2, 0.55]} };
+for (const v in VIEWS) for (const w of (location.hash.slice(1) || 'open,after').split(',')) {
+  const o = Object.assign({radius: 6, strength: 0.8, sharp: 0.6}, VIEWS[v]); render(o, w);
+  const img = new Image(); img.src = canvas.toDataURL('image/jpeg', 0.92); img.style.cssText = 'width:49.5%;margin:2px 0 0 2px'; img.title = v + ' ' + w; out.append(img); }
+window.VIEWS = VIEWS; document.title = 'READY';
+</script>
