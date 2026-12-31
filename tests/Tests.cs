@@ -454,8 +454,8 @@ internal static class Tests
 
         GroundPicture g = new GroundPicture();
         byte[] picture = new byte[60 * 40 * 4];
-        g.Field(s, e, 24f, 1f, picture, 60, 40);
-        Check(picture[20 * 60 * 4 + 1] > picture[20 * 60 * 4] && picture[(20 * 60 + 59) * 4] > picture[(20 * 60 + 59) * 4 + 1] && picture[3] == 255, "draws two kinds of ground side by side");
+        g.Field(s, 24f, 1f, picture, 60, 40);
+        Check(picture[20 * 60 * 4 + 1] > picture[20 * 60 * 4] && picture[(20 * 60 + 59) * 4 + 1] > picture[(20 * 60 + 59) * 4] && picture[3] == 255, "draws one kind of ground");
         g.Street(s, e, e, null, picture, 60, 40);
         Check(picture[(39 * 60) * 4 + 1] > picture[(39 * 60) * 4] && picture[(20 * 60 + 30) * 4 + 1] != picture[(39 * 60) * 4 + 1], "draws a street with grass beside it, also without a texture for the road");
         g.Water(null, new float[] { 0.1f, 0.2f, 0.3f, 1f }, picture, 60, 40);
@@ -466,7 +466,7 @@ internal static class Tests
         const int grassHere = 20 * 60 * 4, soilHere = (20 * 60 + 59) * 4;
         g.InGrass(s, e, null, 40f, picture, 60, 40);
         byte red = picture[soilHere], green = picture[soilHere + 1];
-        g.Field(e, null, 40f, 1f, picture, 60, 40);
+        g.Field(e, 40f, 1f, picture, 60, 40);
         byte earthRed = picture[soilHere], earthGreen = picture[soilHere + 1];
         g.InGrass(s, null, new float[] { 0f, 0f, 0f }, 40f, picture, 60, 40);
         Check(red > picture[soilHere] && red < earthRed && green < picture[soilHere + 1] && green > earthGreen, "ore and oil never hide the grass");
@@ -664,11 +664,11 @@ internal static class Tests
             + "<Mixes><Mix Name='Old'><Ground><GroundChoice Part='Grass' From='2/b.crp'/><GroundChoice Part='Earth' From='recommended'/></Ground></Mix></Mixes></Settings>");
         r = Settings.Load(path, quiet);
         r.City = "X";
-        Check(r.From(Part.Ore) == "1/a.crp" && r.From(Part.Oil) == "1/a.crp" && r.From(Part.Earth) == "1/a.crp" && r.From(Part.Fertile) == Parts.Automatic, "an older file keeps ore and oil as they were");
+        Check(r.From(Part.Ore) == "1/a.crp" && r.From(Part.Oil) == "1/a.crp" && r.From(Part.Gravel) == "1/a.crp" && r.From(Part.Earth) == "1/a.crp" && r.From(Part.Fertile) == Parts.Automatic, "an older file keeps gravel, ore and oil as they were");
         r.City = "Y";
         Check(r.From(Part.Fertile) == Parts.Natural && r.From(Part.Forest) == Parts.Natural && r.From(Part.Ore) == Parts.Automatic && r[P.Fertile] == 60 && r[P.Forest] == 60, "and the colors in the grass");
         Settings.Mix old6 = r.FindMix("Old");
-        Check(old6.From(Part.Forest) == "2/b.crp" && old6.From(Part.Oil) == Parts.Recommended && old6.Sliders == null && r.HasSliders(old6), "in mixes too");
+        Check(old6.From(Part.Forest) == "2/b.crp" && old6.From(Part.Oil) == Parts.Recommended && old6.From(Part.Gravel) == Parts.Recommended && old6.Sliders == null && r.HasSliders(old6), "in mixes too");
         r.UseMix(old6);
         Check(r[P.Forest] == 60, "and those leave the sliders alone");
         r[P.Forest] = 10;
@@ -677,6 +677,19 @@ internal static class Tests
         r = Settings.Load(path, quiet);
         r.City = "Y";
         Check(r.From(Part.Oil) == Parts.Map && r.From(Part.Earth) == Parts.Recommended && r[P.Forest] == 10 && r[P.Fertile] == 60, "but only once");
+
+        // Until version 7 gravel came with the earth, but ore and oil had their own.
+        File.WriteAllText(path, "<Settings><Version>6</Version><Ground><GroundChoice City='X' Part='Earth' From='1/a.crp'/><GroundChoice City='X' Part='Ore' From='map'/></Ground>"
+            + "<Mixes><Mix Name='Six'><Ground><GroundChoice Part='Earth' From='natural'/><GroundChoice Part='Oil' From='map'/></Ground></Mix></Mixes></Settings>");
+        r = Settings.Load(path, quiet);
+        r.City = "X";
+        Settings.Mix six = r.FindMix("Six");
+        Check(r.From(Part.Gravel) == "1/a.crp" && r.From(Part.Ore) == Parts.Map && r.From(Part.Oil) == Parts.Automatic && r.Ground.Length == 3 && six.From(Part.Gravel) == Parts.Natural && six.From(Part.Oil) == Parts.Map && six.Ground.Length == 3, "a file from version 6 gets only gravel from the earth");
+        r.Take(Part.Gravel, "2/b.crp");
+        r.Save(path);
+        r = Settings.Load(path, quiet);
+        r.City = "X";
+        Check(r.From(Part.Gravel) == "2/b.crp" && r.From(Part.Earth) == "1/a.crp" && r.Ground.Length == 3, "and then earth and gravel can differ");
     }
 
     private static bool Near(GroundSample s, int at, int r, int g, int b, int a)

@@ -24,9 +24,6 @@ namespace CS1Visuals
             }
         }
 
-        public static bool TestPressed { get { return Input.GetKeyDown(KeyCode.T) && Ctrl && Shift; } }
-        /// <summary>With Alt too the picture test shows everything, and without it only what is new.</summary>
-        public static bool WholeTest { get { return Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt); } }
         /// <summary>Ctrl+. puts the city in screenshot mode, with every model in full.</summary>
         public static bool ScreenshotPressed { get { return Input.GetKeyDown(KeyCode.Period) && Ctrl && !Shift && !Alt; } }
 

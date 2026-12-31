@@ -277,10 +277,10 @@ namespace CS1Visuals
                 }
         }
 
-        /// <summary>One kind of ground, or two side by side.</summary>
+        /// <summary>One kind of ground.</summary>
         /// <param name="across">How many meters the picture is wide in the middle.</param>
         /// <param name="shade">The game darkens the texture for roads by this much.</param>
-        public void Field(GroundSample left, GroundSample right, float across, float shade, byte[] target, int wide, int tall)
+        public void Field(GroundSample ground, float across, float shade, byte[] target, int wide, int tall)
         {
             // The middle of the picture is as far away as the camera is high, divided by how much it looks down.
             const float degrees = 48f;
@@ -292,12 +292,7 @@ namespace CS1Visuals
                     {
                         float x, z;
                         Ground(px + 0.25f + 0.5f * (k & 1), py + 0.25f + 0.5f * (k >> 1), out x, out z);
-                        Read(left, x, z, _color);
-                        if (right != null)
-                        {
-                            Read(right, x, z, _other);
-                            Blend(_color, _other, Smooth((x / across + 0.04f * (float)Math.Sin(z / across * 19f)) * 14f + 0.5f));
-                        }
+                        Read(ground, x, z, _color);
                         for (int c = 0; c < 3; c++) _sum[c] += _color[c] * shade;
                     }
                     Put(px, py);

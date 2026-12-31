@@ -183,7 +183,7 @@ namespace CS1Visuals
             {
                 new Slot(Part.Grass, "_TerrainGrassDiffuse", GrassField, "grassTiling", OftenToo * 4) { Natural = GroundPaint.Grass, Largest = 4096, Loose = true },
                 new Slot(Part.Earth, "_TerrainRuinedDiffuse", "ruinedDiffuseAsset", "ruinedTiling", Often * 4 + 1) { Natural = GroundPaint.Earth, Largest = 2048, Loose = true },
-                new Slot(Part.Earth, "_TerrainGravelDiffuse", "gravelDiffuseAsset", "gravelTiling", OftenToo * 4 + 1) { Natural = GroundPaint.Gravel, Largest = 2048, Loose = true },
+                new Slot(Part.Gravel, "_TerrainGravelDiffuse", "gravelDiffuseAsset", "gravelTiling", OftenToo * 4 + 1) { Natural = GroundPaint.Gravel, Largest = 2048, Loose = true },
                 new Slot(Part.Paving, "_TerrainPavementDiffuse", "pavementDiffuseAsset", "pavementTiling", Often * 4) { Natural = GroundPaint.Paving, Largest = 2048 },
                 new Slot(Part.Roads, "_RoadUpwardDiffuse", "upwardRoadDiffuse", null, None) { Natural = GroundPaint.Road, Largest = 2048 },
                 new Slot(Part.Rock, "_TerrainCliffDiffuse", "cliffDiffuseAsset", "cliffDiffuseTiling", Often * 4 + 3) { Natural = GroundPaint.Given, Largest = 4096 },
@@ -342,7 +342,7 @@ namespace CS1Visuals
 
         private float OwnOften(Slot s) { return s.Place == None ? 0f : _numbers[s.Place >> 2].Own[s.Place & 3]; }
 
-        private float LightOf(Part p) { return p == Part.Grass ? _sliders.Grass : p == Part.Earth ? _sliders.Earth : p == Part.Paving ? _sliders.Paving : p == Part.Roads ? _sliders.Roads : _sliders.Rock; }
+        private float LightOf(Part p) { return p == Part.Grass ? _sliders.Grass : p == Part.Earth || p == Part.Gravel ? _sliders.Earth : p == Part.Paving ? _sliders.Paving : p == Part.Roads ? _sliders.Roads : _sliders.Rock; }
 
         /// <summary>What a slot should show with the choices and sliders of this moment.</summary>
         private Recipe Want(Slot s)

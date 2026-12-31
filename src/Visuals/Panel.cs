@@ -363,7 +363,7 @@ namespace CS1Visuals
         /// <summary>Words to choose between, each with a dot that can mark it. In more than one row they stand below each other. The widest word in each column gets the same air.</summary>
         private void Words(UIPanel page, string[] names, int rows, float all, List<UIButton> buttons, List<UISlicedSprite> dots, Action<int> choose)
         {
-            int across = names.Length / rows;
+            int across = (names.Length + rows - 1) / rows;
             UIPanel block = Block(page, Pad, 0, all, 4 + rows * WordHeight);
             _kit.Shape(block, UiKit.Thin, UiKit.Line, 0, 0, all, 4 + rows * WordHeight);
             float[] widest = new float[across];
@@ -701,10 +701,10 @@ namespace CS1Visuals
 
         // Showing
 
-        /// <summary>Parts of the ground whose cards the picture test shows too.</summary>
+        /// <summary>Parts of the ground whose cards the test of the panel (tests/panel) shows too.</summary>
         private static readonly Part[] PartsForTest = { Part.Ore, Part.Fertile, Part.Forest };
 
-        /// <summary>The names of the pages for the picture test, which are the tabs, then the groups of sliders and then those parts.</summary>
+        /// <summary>The names of the pages for the test of the panel, which are the tabs, then the groups of sliders and then those parts.</summary>
         public static string[] PagesForTest()
         {
             List<string> all = new List<string> { Text.PresetsTab, Text.LutsTab, Text.ThemesTab, Text.SkiesTab };
@@ -713,7 +713,7 @@ namespace CS1Visuals
             return all.ToArray();
         }
 
-        /// <summary>For the picture test: the number of one of these pages, or -1 to hide.</summary>
+        /// <summary>For the test of the panel: the number of one of these pages, or -1 to hide.</summary>
         public void ShowForTest(int page)
         {
             Show(page >= 0);

@@ -8,7 +8,7 @@ namespace CS1Visuals
     /// <summary>Everything the player can choose.</summary>
     public class Settings
     {
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
 
         public class Entry
         {
@@ -376,21 +376,27 @@ namespace CS1Visuals
             // Until version 6 ore and oil came with the earth, and the color of fertile land and under trees with the grass.
             if (Version < 6)
             {
-                Ground = Split(Ground);
-                foreach (Mix m in Mixes) m.Ground = Split(m.Ground);
+                Split(Part.Earth, Part.Ore, Part.Oil);
+                Split(Part.Grass, Part.Fertile, Part.Forest);
                 this[P.Forest] = this[P.Fertile];
             }
+            // Until version 7 gravel came with the earth too.
+            if (Version < 7) Split(Part.Earth, Part.Gravel);
             Version = CurrentVersion;
         }
 
-        private static GroundChoice[] Split(GroundChoice[] before)
+        /// <summary>Gives new parts what every city and mix has for the part they were in before.</summary>
+        private void Split(Part before, params Part[] more)
         {
-            List<GroundChoice> all = new List<GroundChoice>(before);
-            foreach (GroundChoice c in before)
-            {
-                Part[] more = c.Part == Part.Earth.ToString() ? new Part[] { Part.Ore, Part.Oil } : c.Part == Part.Grass.ToString() ? new Part[] { Part.Fertile, Part.Forest } : new Part[0];
-                foreach (Part p in more) all.Add(new GroundChoice { City = c.City, Part = p.ToString(), From = c.From });
-            }
+            Ground = Split(Ground, before, more);
+            foreach (Mix m in Mixes) m.Ground = Split(m.Ground, before, more);
+        }
+
+        private static GroundChoice[] Split(GroundChoice[] ground, Part before, Part[] more)
+        {
+            List<GroundChoice> all = new List<GroundChoice>(ground);
+            foreach (GroundChoice c in ground)
+                if (c.Part == before.ToString()) foreach (Part p in more) all.Add(new GroundChoice { City = c.City, Part = p.ToString(), From = c.From });
             return all.ToArray();
         }
 

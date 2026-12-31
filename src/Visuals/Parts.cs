@@ -3,7 +3,7 @@ using System;
 namespace CS1Visuals
 {
     /// <summary>What the ground is made of. Each can come from another map theme.</summary>
-    public enum Part { Grass, Earth, Paving, Roads, Rock, Sand, Ore, Oil, Fertile, Forest, Water }
+    public enum Part { Grass, Earth, Gravel, Paving, Roads, Rock, Sand, Ore, Oil, Fertile, Forest, Water }
 
     /// <summary>The names of the parts, and the sources that are not a theme of the player.</summary>
     public static class Parts

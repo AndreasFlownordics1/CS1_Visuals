@@ -246,6 +246,15 @@ namespace CS1Visuals
             Vector4 dark = Say(Numbers[5]), brown = Say(Numbers[4]);
             float darker = (here.y + dark.y * high) / (here.y + grown.y * high), browner = (here.x + brown.x * high) / (here.y + brown.y * high);
             r += Result(Mathf.Abs(darker - 1f / 3f) < 0.06f && browner > 1.5f && Say(Numbers[3]).x > Say(Numbers[3]).y, "city: the sliders for forest and fertile land change their colors at once (" + darker.ToString("0.00") + " as bright, " + browner.ToString("0.0") + " times more red than green, in " + clock0.Elapsed.TotalMilliseconds.ToString("0.00") + " ms)");
+            // Gravel from a theme while the earth stays, though both follow the same slider.
+            Texture earth = Of(Places[1]);
+            Vector3 stones = Average(Places[3]), soilThere = Average(Places[1]);
+            chosen[(int)Part.Gravel] = Meadow;
+            g.Apply(from, lively, true, false);
+            Until(g);
+            Vector3 others = Average(Places[3]);
+            r += Result(g.Resolve(Part.Gravel, Meadow) == Meadow && (others - stones).magnitude > 0.01f && Of(Places[1]) == earth && (Average(Places[1]) - soilThere).magnitude < 0.0001f, "city: gravel comes from a theme, and the earth stays (" + stones + " to " + others + ")");
+            chosen[(int)Part.Gravel] = Parts.Natural;
             chosen[(int)Part.Ore] = Parts.Map;
             chosen[(int)Part.Forest] = Parts.Map;
             g.Apply(from, lively, true, false);

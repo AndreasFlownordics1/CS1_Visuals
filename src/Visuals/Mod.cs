@@ -4,7 +4,7 @@ using ICities;
 using UnityEngine;
 
 [assembly: AssemblyTitle("CS1_Visuals")]
-[assembly: AssemblyVersion("0.30.0." + CS1Visuals.Mod.Copy)]
+[assembly: AssemblyVersion("0.31.0." + CS1Visuals.Mod.Copy)]
 
 namespace CS1Visuals
 {

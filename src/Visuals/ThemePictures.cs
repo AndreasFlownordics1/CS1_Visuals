@@ -17,8 +17,8 @@ namespace CS1Visuals
             Waves = { "waterNormalAsset", null };
         private static readonly string[][] Street = { Grass, Earth, Paving, Road };
         /// <summary>How many meters of each part a picture shows from left to right.</summary>
-        private static readonly float[] Across = { 24f, 24f, 16f, 16f, 120f, 40f, 40f, 40f, 32f, 32f, 16f };
-        private static readonly string[][][] Alone = { new string[][] { Grass }, new string[][] { Earth, Gravel }, new string[][] { Paving }, new string[][] { Road }, new string[][] { Rock }, new string[][] { Sand },
+        private static readonly float[] Across = { 24f, 24f, 24f, 16f, 16f, 120f, 40f, 40f, 40f, 32f, 32f, 16f };
+        private static readonly string[][][] Alone = { new string[][] { Grass }, new string[][] { Earth }, new string[][] { Gravel }, new string[][] { Paving }, new string[][] { Road }, new string[][] { Rock }, new string[][] { Sand },
             new string[][] { Grass, Ore }, new string[][] { Grass, Oil }, new string[][] { Grass }, new string[][] { Grass }, new string[][] { Waves } };
 
         // Kept until the game closes, because the search takes a few seconds. The thread that searches fills in the list when it is complete.
@@ -255,7 +255,7 @@ namespace CS1Visuals
             else if (part == (int)Part.Water) _painter.Water(a, water, _pixels, _wide, _tall);
             else if (Parts.IsInGrass((Part)part)) _painter.InGrass(a, added == null ? b : null, added, Across[part], _pixels, _wide, _tall);
             // The game darkens the texture for roads.
-            else _painter.Field(a, part == (int)Part.Earth ? b : null, Across[part], part == (int)Part.Roads ? 0.42f : 1f, _pixels, _wide, _tall);
+            else _painter.Field(a, Across[part], part == (int)Part.Roads ? 0.42f : 1f, _pixels, _wide, _tall);
         }
     }
 }

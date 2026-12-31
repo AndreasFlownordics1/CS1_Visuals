@@ -156,7 +156,7 @@ namespace CS1Visuals
         public const string SoilThere = "Fertile land and forest floor are under Themes";
         public const string SoilThereHelp = "Click to go there. You can choose their colors from any map theme and adjust them.";
 
-        public const string DistanceNote = "At 100 %, distances follow Level of Detail in the game's options.";
+        public const string DistanceNote = "At 100 %, the game's Level of Detail decides.";
         public const string ExternalDistances = "Visibility Control is on too. Turn it off, or the distances fight.";
         public const string InCity = "In the city";
         public const string WhileBuilding = "While you build";
@@ -197,9 +197,6 @@ namespace CS1Visuals
         public const string ScreenshotOn = "Screenshot mode. Ctrl+. turns it off.";
         public const string ScreenshotOff = "Screenshot mode is off. Ctrl+. turns it on.";
 
-        public const string TestDone = "The picture test is done. {0} pictures and a report are in {1}";
-        public const string TestEnded = "You have ended the picture test. {0} pictures and a report are in {1}";
-        public const string TestStopped = "The picture test stopped because of an error. {0} pictures and a report are in {1}";
         public const string Failed = "CS1_Visuals failed, so the game's own look is back. The reason is in output_log.txt.";
         public const string PartFailed = "{0} stopped with an error. The rest goes on. See output_log.txt.";
         public const string PartOff = "Off after an error, until you open a city again.";
@@ -233,7 +230,8 @@ namespace CS1Visuals
             switch (part)
             {
                 case "Grass": return "Lawns, meadows and everything green on the ground.";
-                case "Earth": return "Bare earth and gravel.";
+                case "Earth": return "Bare dirt.";
+                case "Gravel": return "Everything that is covered with gravel.";
                 case "Paving": return "Sidewalks, paved ground and the foot of buildings.";
                 case "Roads": return "The asphalt of all roads.";
                 case "Rock": return "Cliffs and steep slopes.";

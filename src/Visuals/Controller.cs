@@ -68,32 +68,11 @@ namespace CS1Visuals
         }
         /// <summary>What water and windows mirror, or null when this does not run on this PC.</summary>
         public Reflections Mirror { get { return _reflections; } }
-        /// <summary>The light, air and clouds of this moment.</summary>
-        public bool Describe(out Reflections.Scene scene)
-        {
-            bool known = _state.Describe(out scene);
-            scene.Pictures = Skies;
-            return known;
-        }
-        /// <summary>For the report of the picture test.</summary>
-        public string SkyState { get { return _state.SkyState; } }
-        public int ViewsStopped { get { return _view == null ? 0 : _view.Stopped; } }
-        /// <summary>Which kinds of rain the map has, for the test report.</summary>
-        public string RainFound { get { return _state == null ? "" : _state.RainFound; } }
-        public string MistState { get { return _state == null ? "" : _state.MistState; } }
-        public int PlumesFound { get { return _effects == null ? 0 : _effects.PlumesFound; } }
-        public int PlumesInAir(List<string> kinds) { return _effects == null ? 0 : _effects.PlumesInAir(kinds); }
         public string LutProblem { get { return _state == null ? null : _state.LutProblem; } }
-        public string TreeState { get { return _trees == null ? "" : _trees.State; } }
-        public string TextureState { get { return _effects == null ? "" : _effects.TextureState; } }
-        /// <summary>For the picture test: work for the graphics card that is always the same, and distant trees as the game draws them.</summary>
-        public Material Work { get { return _effects == null ? null : _effects.Work; } }
-        public bool PlainTrees;
         /// <summary>How long the game had to wait for the graphics card before this frame could begin, in seconds.</summary>
         public float Waited { get; private set; }
-        /// <summary>Other mods that change the same things, for the panel to warn about, and all visual mods that are on, for the test report.</summary>
+        /// <summary>Other mods that change the same things, for the panel to warn about.</summary>
         public string Overlap { get; private set; }
-        public string OtherMods { get; private set; }
 
         /// <summary>One short line about what the guard is doing.</summary>
         public string GuardStatus { get; private set; }
@@ -117,11 +96,8 @@ namespace CS1Visuals
         private Reflections _reflections;
         private Water _water;
         private long _frameEnd;
-        /// <summary>The frame in which the last picture test ended, because the keys that end it also begin one.</summary>
-        private int _testEnded;
         private bool _closed;
         private Panel _panel;
-        private Settings _real;
 
         public static string FilePath { get { return Path.Combine(DataLocation.localApplicationData, "CS1_Visuals.xml"); } }
         private bool _dirty;
@@ -204,7 +180,6 @@ namespace CS1Visuals
 
         private void Shutdown()
         {
-            if (_real != null) { Settings = _real; _real = null; }
             Save();
             _closed = true;
             RestoreOnce();
@@ -322,11 +297,10 @@ namespace CS1Visuals
             LodWorld.WatchKeys();
             if (_panel != null)
             {
-                if (_real == null && Shortcuts.Pressed(Settings.Shortcut)) _panel.Toggle();
-                if (_real == null && !Failed && Shortcuts.TestPressed && Time.frameCount > _testEnded) { TestRun.Begin(this, _panel, Shortcuts.WholeTest); return; }
+                if (Shortcuts.Pressed(Settings.Shortcut)) _panel.Toggle();
                 try
                 {
-                    if (_real == null && (_redraw || _panel.Outdated)) RedrawPanel();
+                    if (_redraw || _panel.Outdated) RedrawPanel();
                     _panel.Tick();
                 }
                 catch (Exception e) { ClosePanel(); Fail(e); }
@@ -339,14 +313,10 @@ namespace CS1Visuals
 
         private void EveryFrame()
         {
-            bool testing = _real != null;
-            if (!testing)
-            {
-                // The mouse can be released outside the button, so the button itself is not enough.
-                if (Comparing && !Input.GetMouseButton(0)) Compare(false);
-                if (_state.MapTableChanged) { _state.ReadNewMapTable(); _dirty = true; }
-                Watch();
-            }
+            // The mouse can be released outside the button, so the button itself is not enough.
+            if (Comparing && !Input.GetMouseButton(0)) Compare(false);
+            if (_state.MapTableChanged) { _state.ReadNewMapTable(); _dirty = true; }
+            Watch();
             if (Skies != null)
             {
                 try
@@ -379,7 +349,7 @@ namespace CS1Visuals
             if (RoadMaps.Problem != null) DropRoadEdges(RoadMaps.Problem);
             Ground.EveryFrame();
             _water.EveryFrame(ref TerrainManager.instance.m_waterMaterial, _reflections == null ? null : _reflections.Water);
-            if (!testing && _dirty && Time.realtimeSinceStartup - _appliedAt >= ApplyInterval) Apply();
+            if (_dirty && Time.realtimeSinceStartup - _appliedAt >= ApplyInterval) Apply();
         }
 
         private void BeforeDrawing(Camera camera)
@@ -576,48 +546,10 @@ namespace CS1Visuals
         /// <summary>A change from the game's options page.</summary>
         public void Configure(Action<Settings> change)
         {
-            if (_real != null) return;
             Change(change);
             // Placement and shortcut are not part of Undo, so Change does not save them by itself.
             Save();
             if (_panel != null) _panel.ApplySetup();
-        }
-
-        /// <summary>From here until EndTest nothing is saved, and the player's own choices are kept aside.</summary>
-        public void BeginTest()
-        {
-            Commit();
-            _real = Settings;
-            _guard.Reset();
-            GuardStatus = Text.FullQuality;
-        }
-
-        public void ShowTest(Settings s, bool original)
-        {
-            Settings = s;
-            Comparing = original;
-            Apply();
-        }
-
-        /// <summary>Lowers one thing like "Keep it smooth" does. Returns false when it cannot go that low.</summary>
-        public bool LowerForTest(int lever, int level)
-        {
-            LimitGuard();
-            bool can = _guard.Force(lever, level);
-            Apply();
-            return can;
-        }
-
-        public void EndTest()
-        {
-            if (_real == null) return;
-            _guard.Reset();
-            Settings = _real;
-            _real = null;
-            _testEnded = Time.frameCount;
-            Comparing = PlainTrees = false;
-            Apply();
-            if (_panel != null) _panel.Refresh();
         }
 
         public void Compare(bool on)
@@ -629,7 +561,7 @@ namespace CS1Visuals
 
         public void Save()
         {
-            if (Settings == null || _real != null) return;
+            if (Settings == null) return;
             try { Settings.Save(FilePath); }
             catch (Exception e) { Mod.Log("Settings could not be saved. " + e); }
         }
@@ -644,11 +576,10 @@ namespace CS1Visuals
                 bool original = Comparing || Settings[P.Strength] == 0f;
                 GameState.Values v = new GameState.Values(Settings, original);
                 _state.Apply(Settings, original, _guard);
-                _trees.Show(Settings.Quality, original || PlainTrees);
-                // A test does not wait for a slider to rest.
+                _trees.Show(Settings.Quality, original);
                 if (_distances != null)
                 {
-                    try { _distances.Set(v, Settings, original, _guard.Level(Guard.Details), _guard.Level(Guard.Trees), _real != null, LodWorld.Screenshot); }
+                    try { _distances.Set(v, Settings, original, _guard.Level(Guard.Details), _guard.Level(Guard.Trees), false, LodWorld.Screenshot); }
                     catch (Exception e) { DropDistances(e); }
                 }
                 try { GlassLod.Use(Settings); GlassLod.Hold(); Additive.Hold(); }
@@ -808,7 +739,6 @@ namespace CS1Visuals
             ToggleItToo = others.Contains(ToggleIt);
             BuildAssistToo = others.Contains(BuildAssist);
             Overlap = overlap.Count == 0 ? null : string.Join(", ", overlap.ToArray());
-            OtherMods = others.Count == 0 ? "none" : string.Join(", ", others.ToArray());
         }
     }
 }
