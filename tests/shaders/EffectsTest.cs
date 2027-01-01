@@ -22,6 +22,34 @@ public class InfoManager
     public InfoMode CurrentMode { get { return InfoMode.None; } }
 }
 public class CameraController : MonoBehaviour { public Behaviour m_SMAA; }
+/// <summary>Draws like the game: into a picture of its own after the city, which then lies on top of the finished picture.</summary>
+[ExecuteInEditMode]
+public class OverlayEffect : MonoBehaviour
+{
+    public Material Draw, Mix;
+    public Mesh Shape;
+    public Vector3[] Places = new Vector3[0];
+    public Vector3 Number, Seen;
+    public System.Action First;
+    private RenderTexture m_overlayRGBA;
+    private void OnPostRender()
+    {
+        m_overlayRGBA = RenderTexture.GetTemporary(RenderTexture.active.width, RenderTexture.active.height, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
+        Graphics.SetRenderTarget(m_overlayRGBA.colorBuffer, Graphics.activeDepthBuffer);
+        GL.Clear(false, true, Color.clear);
+        if (First != null) First();
+        Seen = GetComponent<Camera>().WorldToScreenPoint(Number);
+        foreach (Vector3 p in Places) if (Draw.SetPass(0)) Graphics.DrawMeshNow(Shape, p, Quaternion.identity);
+        Graphics.SetRenderTarget(null);
+    }
+    private void OnRenderImage(RenderTexture source, RenderTexture destination)
+    {
+        Mix.SetTexture("_Over", m_overlayRGBA);
+        Graphics.Blit(source, destination, Mix);
+        RenderTexture.ReleaseTemporary(m_overlayRGBA);
+        m_overlayRGBA = null;
+    }
+}
 namespace ColossalFramework
 {
     public class FilmGrainEffect : MonoBehaviour { public bool m_MapToScreen; public float m_Scale = 1f, m_Amount = 0.5f, m_AmountScalar, m_MiddleRange = 0.5f; public Texture m_FilmGrainTexture; }
@@ -101,7 +129,7 @@ namespace CS1Visuals
             Matrix4x4 offset = _camera.projectionMatrix;
             offset[0, 2] = 0.125f;
             _camera.projectionMatrix = offset;
-            _effects.BeforeDrawing(0f, Color.black, false, false);
+            _effects.BeforeDrawing(0f, Color.black, false, false, false);
             _effects.AfterDrawing();
             if (_camera.projectionMatrix != offset || controller.m_SMAA != edges) throw new Exception("Off-centre camera was changed");
             _camera.ResetProjectionMatrix();
@@ -112,7 +140,7 @@ namespace CS1Visuals
             Smoothing.TryCreate = delegate(RenderTexture t) { return ++calls == 1 && t.Create(); };
             for (int i = 0; i < 3; i++)
             {
-                _effects.BeforeDrawing(0f, Color.black, false, false);
+                _effects.BeforeDrawing(0f, Color.black, false, false, false);
                 _camera.Render();
                 _effects.AfterDrawing();
             }
@@ -172,7 +200,7 @@ namespace CS1Visuals
             if (corners >= 0) _effects.Apply(new GameState.Values { Corners = corners, Size = size, Sharp = sharp, Soft = soft, Edges = edges }, false, false);
             for (int i = 0; i < (edges > 0 ? pictures : 2); i++)
             {
-                if (corners >= 0) _effects.BeforeDrawing(0f, Color.black, false, false);
+                if (corners >= 0) _effects.BeforeDrawing(0f, Color.black, false, false, false);
                 _camera.Render();
                 if (corners >= 0) _effects.AfterDrawing();
             }

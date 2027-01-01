@@ -1,1 +1,1 @@
-Version 0.32.0. In Themes, you can now change the size of each ground texture, from 25 to 400 %. Choose grass, earth, gravel, paving, rock, sand, ore or oil, and move the slider below the pictures, which show the size too. Saved mixes remember it.
+Version 0.32.1. Fixed: lines, zones, brushes and numbers of the tools left a trail on the picture while you moved the mouse, most of all when the game was paused. The number beside a new road also shook a little. Both came from Smooth edges.

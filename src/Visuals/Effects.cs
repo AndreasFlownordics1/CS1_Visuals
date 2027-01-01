@@ -145,7 +145,8 @@ namespace CS1Visuals
         /// <param name="plumeHaze">See Plumes.Show, also for the light.</param>
         /// <param name="paused">True while nothing in the city moves, so that more pictures can be added up.</param>
         /// <param name="rain">True while rain or snow falls.</param>
-        public void BeforeDrawing(float plumeHaze, Color plumeLight, bool paused, bool rain)
+        /// <param name="building">True while the player has a tool in hand. What the tool is about to build then moves with the mouse.</param>
+        public void BeforeDrawing(float plumeHaze, Color plumeLight, bool paused, bool rain, bool building)
         {
             bool plain = InfoManager.instance.CurrentMode == InfoManager.InfoMode.None;
             if (plain) _plumes.Show(plumeHaze, plumeLight); else _plumes.Remove();
@@ -155,10 +156,10 @@ namespace CS1Visuals
             if (!_smooth && _smoothing != null) _smoothing.Rest();
             if (_shadows != null) _shadows.Show(_softness, _smooth ? _smoothing.Step : 0);
             Corners(plain && _strength > 0f);
-            Finish(_smooth || plain && _sharpness > 0f, paused, rain);
+            Finish(_smooth || plain && _sharpness > 0f, paused, rain, building);
         }
 
-        /// <summary>Call after the main camera has drawn, before the game looks for what is under the mouse.</summary>
+        /// <summary>Call after the main camera has drawn, before the game draws its tools or looks for what is under the mouse.</summary>
         public void AfterDrawing() { if (_smooth) _smoothing.End(); }
 
         public void Remove()
@@ -238,7 +239,7 @@ namespace CS1Visuals
             _textures.Set(0f);
         }
 
-        private void Finish(bool on, bool paused, bool rain)
+        private void Finish(bool on, bool paused, bool rain, bool building)
         {
             if (_finish == null)
             {
@@ -246,6 +247,7 @@ namespace CS1Visuals
                 // Added last, so it runs after the game's own effects.
                 _finish = _camera.gameObject.AddComponent<FinishOnCamera>();
                 _finish.Material = _sharpen;
+                _finish.Tools = _camera.GetComponent<OverlayEffect>();
                 _finish.OnFailure = FinishFailed;
             }
             _finish.enabled = on;
@@ -254,7 +256,7 @@ namespace CS1Visuals
             _sharpen.SetVector(Full, new Vector4(width, height, 1f / width, 1f / height));
             _sharpen.SetVector(Sharp, new Vector4(_sharpness, _smooth && rain ? 1f : 0f, 0f, 0f));
             _finish.Smoothing = _smooth ? _smoothing : null;
-            _finish.Still = rain ? 12f : paused ? 64f : 24f;
+            _finish.Still = rain || building ? 12f : paused ? 64f : 24f;
             FilmGrain(width, height);
         }
 
@@ -287,6 +289,18 @@ namespace CS1Visuals
         public Smoothing Smoothing;
         public float Still;
         internal Action<Exception> OnFailure;
+        /// <summary>The game's effect that draws what its tools show on the ground: lengths, zones, brushes and borders.</summary>
+        internal OverlayEffect Tools;
+        // The game gives this texture back before our step, so it has to be read in between.
+        private static readonly FieldInfo Drawn = typeof(OverlayEffect).GetField("m_overlayRGBA", BindingFlags.Instance | BindingFlags.NonPublic);
+
+        // This component was added after the game's, so the tools have drawn by now.
+        private void OnPostRender()
+        {
+            if (Smoothing == null || Tools == null || Drawn == null) return;
+            try { Smoothing.See(Tools.enabled ? Drawn.GetValue(Tools) as RenderTexture : null); }
+            catch (Exception e) { Tools = null; Mod.Log("Lines of tools are smoothed with everything else. " + e); }
+        }
 
         private void OnRenderImage(RenderTexture source, RenderTexture destination)
         {

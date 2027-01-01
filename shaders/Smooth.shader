@@ -1,6 +1,7 @@
 // Smooth edges. For every picture the camera is moved by a part of a pixel, and this adds the new picture to the ones before. An edge then
 // gets as many steps as there are pictures, thin wires stop flickering, and the grain of soft shadows disappears.
 // The older pictures follow the camera. What they show too much of, for example a car that has driven on, is cut away.
+// Lines and colors of the game's tools often look nearly like the ground below them, so they are compared on their own.
 Shader "Hidden/CS1_Visuals/Smooth"
 {
     Properties { _MainTex ("", 2D) = "black" {} }
@@ -13,11 +14,12 @@ Shader "Hidden/CS1_Visuals/Smooth"
             #pragma fragment frag
             #include "UnityCG.cginc"
             Texture2D _MainTex, _CS1VBefore;
-            Texture2D<float> _CameraDepthTexture;
+            Texture2D<float> _CameraDepthTexture, _CS1VChanged;
             SamplerState sampler_CS1VBefore;
             // _Full: size of the picture and one divided by it. _CS1VMove: from what the camera sees now to what it saw before.
             // _CS1VLens: tangent of half the view angle, now and before. _CS1VShift: xy: how far the picture is moved, where the screen is
             // 2 wide, z: how many pictures to add up when nothing moves, w: how many when the camera moves
+            // _CS1VChanged: where a tool has moved on or has just come, from the second pass. Black when there is nothing to compare
             float4 _Full, _CS1VLens, _CS1VShift;
             float4x4 _CS1VMove;
 
@@ -68,6 +70,7 @@ Shader "Hidden/CS1_Visuals/Smooth"
                 float2 shift = _CS1VShift.xy * 0.5 * _Full.xy;
                 float3 now = 0, soft = 0, sum = 0, squares = 0, low = 1e9, high = -1e9;
                 float nearest = 0, total = 0;
+                float changed = 0;
                 [unroll] for (int k = 0; k < 9; k++)
                 {
                     int2 to = int2(k % 3 - 1, k / 3 - 1);
@@ -83,6 +86,7 @@ Shader "Hidden/CS1_Visuals/Smooth"
                     soft += c * weight; total += weight;
                     sum += e; squares += e * e;
                     low = min(low, e); high = max(high, e);
+                    changed = max(changed, _CS1VChanged.Load(p));
                 }
                 soft /= total;
                 sum /= 9;
@@ -103,6 +107,7 @@ Shader "Hidden/CS1_Visuals/Smooth"
                 {
                     if (pixels < 0.02) { float4 old = _CS1VBefore.Load(int3(at, 0)); before = old.rgb; count = old.a; }
                     else { before = Between(from); count = Before(from).a; }
+                    count *= 1 - changed;
                 }
                 count = min(count, lerp(_CS1VShift.z, _CS1VShift.w, moving));
 
@@ -127,6 +132,40 @@ Shader "Hidden/CS1_Visuals/Smooth"
                 // One picture alone has steps along its edges, so a new place starts out a little soft.
                 now = lerp(soft, now, saturate(count * 0.25));
                 return float4(lerp(before, now, 1 / (count + 1)), count + 1);
+            }
+            ENDCG }
+
+        // Compares what the tools draw now with what they drew in the picture before.
+        Pass { CGPROGRAM
+            #pragma target 4.0
+            #pragma vertex vert_img
+            #pragma fragment frag
+            #include "UnityCG.cginc"
+            Texture2D _CS1VTools, _CS1VToolsBefore;
+            Texture2D<float> _CameraDepthTexture;
+            // See the first pass.
+            float4 _Full, _CS1VLens, _CS1VShift;
+            float4x4 _CS1VMove;
+
+            float4 frag(v2f_img i) : SV_Target
+            {
+                int2 at = int2(i.uv * _Full.xy), last = int2(_Full.xy) - 1;
+                float z = LinearEyeDepth(_CameraDepthTexture.Load(int3(at, 0)));
+                float2 here = i.uv * 2 - 1 + _CS1VShift.xy;
+                float3 there = mul(_CS1VMove, float4(here * _CS1VLens.xy * z, z, 1)).xyz;
+                float2 move = (there.xy / (max(there.z, 1e-3) * _CS1VLens.zw) - here) * 0.5;
+                int2 from = int2(floor((i.uv + move) * _Full.xy));
+                float4 low = 1, high = 0, lowBefore = 1, highBefore = 0, now = 0, before = 0;
+                [unroll] for (int k = 0; k < 9; k++)
+                {
+                    int2 to = int2(k % 3 - 1, k / 3 - 1);
+                    float4 a = _CS1VTools.Load(int3(clamp(at + to, 0, last), 0)), b = _CS1VToolsBefore.Load(int3(clamp(from + to, 0, last), 0));
+                    low = min(low, a); high = max(high, a); lowBefore = min(lowBefore, b); highBefore = max(highBefore, b);
+                    if (k == 4) { now = a; before = b; }
+                }
+                // Edges may be off by a pixel, because the camera moves by a part of one for every picture.
+                float4 other = max(max(before - high, low - before), max(now - highBefore, lowBefore - now));
+                return saturate((max(max(other.r, other.g), max(other.b, other.a)) - 0.008) * 40);
             }
             ENDCG }
     }

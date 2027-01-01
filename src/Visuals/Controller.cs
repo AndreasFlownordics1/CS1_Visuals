@@ -171,6 +171,7 @@ namespace CS1Visuals
             else if (!RoadMaps.Ready) Mod.Log("Road edges are not available on this PC.");
             Camera.onPreCull += BeforeDrawing;
             Camera.onPostRender += AfterDrawing;
+            BeforeTools.Call(StandStill);
             GuardStatus = Text.FullQuality;
             _panel = new Panel(this);
             Apply();
@@ -216,6 +217,7 @@ namespace CS1Visuals
         {
             Camera.onPreCull -= BeforeDrawing;
             Camera.onPostRender -= AfterDrawing;
+            BeforeTools.Call(null);
             _pace.Restore();
             try { RoadMaps.End(); }
             catch (Exception e) { Mod.Log("Road edges could not be put back. " + e); }
@@ -352,6 +354,17 @@ namespace CS1Visuals
             if (_dirty && Time.realtimeSinceStartup - _appliedAt >= ApplyInterval) Apply();
         }
 
+        /// <summary>Whether the player has a tool in hand. The game's plain arrow is a tool too, and the bulldozer is made from it.</summary>
+        private static bool Building
+        {
+            get
+            {
+                ToolController tools = ToolsModifierControl.toolController;
+                ToolBase tool = tools == null ? null : tools.CurrentTool;
+                return tool != null && tool.GetType() != typeof(DefaultTool) && !(tool is CameraTool);
+            }
+        }
+
         private void BeforeDrawing(Camera camera)
         {
             if (Failed || camera != _camera) return;
@@ -374,8 +387,16 @@ namespace CS1Visuals
                 }
                 scene.Pictures = Skies;
                 if (_reflections != null && plain) _reflections.BeforeDrawing(scene);
-                if (_effects != null) _effects.BeforeDrawing(_state.PlumeHaze, _state.PlumeLight, SimulationManager.instance.SimulationPaused, _state.Falling);
+                if (_effects != null) _effects.BeforeDrawing(_state.PlumeHaze, _state.PlumeLight, SimulationManager.instance.SimulationPaused, _state.Falling, Building);
             }
+            catch (Exception e) { Fail(e); }
+        }
+
+        /// <summary>Tools ask the camera where to put their numbers, and that is before Unity says that the city is drawn.</summary>
+        private void StandStill()
+        {
+            if (Failed || _effects == null) return;
+            try { _effects.AfterDrawing(); }
             catch (Exception e) { Fail(e); }
         }
 

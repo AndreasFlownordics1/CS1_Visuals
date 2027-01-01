@@ -12,12 +12,13 @@ namespace CS1Visuals
         /// <summary>After this many pictures without it, the memory is given back.</summary>
         private const int Patience = 600;
         private static readonly int Before = Shader.PropertyToID("_CS1VBefore"), Move = Shader.PropertyToID("_CS1VMove"), Lens = Shader.PropertyToID("_CS1VLens");
-        private static readonly int Shift = Shader.PropertyToID("_CS1VShift"), Full = Shader.PropertyToID("_Full");
+        private static readonly int Shift = Shader.PropertyToID("_CS1VShift"), Tools = Shader.PropertyToID("_CS1VTools"), ToolsBefore = Shader.PropertyToID("_CS1VToolsBefore"), Changed = Shader.PropertyToID("_CS1VChanged"), Full = Shader.PropertyToID("_Full");
 
         private readonly Camera _camera;
         private readonly Material _material;
-        private RenderTexture _before, _now;
+        private RenderTexture _before, _now, _tools, _toolsBefore;
         private int _step, _hurry, _idle;
+        private bool _seen, _seenBefore;
         private bool _moved, _restart = true;
         private Vector3 _place, _placeBefore;
         private Quaternion _turn, _turnBefore;
@@ -80,6 +81,30 @@ namespace CS1Visuals
             if (_camera.projectionMatrix != _original) _camera.projectionMatrix = _original;
         }
 
+        /// <summary>
+        /// Call after the game has drawn the lines and colors of its tools, and before Add. Without this they leave a trail when they move.
+        /// </summary>
+        /// <param name="tools">What the tools have drawn, or null.</param>
+        public void See(RenderTexture tools)
+        {
+            _seen = false;
+            if (tools == null) return;
+            if (_tools == null || _tools.width != tools.width || _tools.height != tools.height || !_tools.IsCreated() || !_toolsBefore.IsCreated())
+            {
+                ReleaseTools();
+                try
+                {
+                    _tools = Make(tools.width, tools.height, RenderTextureFormat.ARGB32);
+                    _toolsBefore = Make(tools.width, tools.height, RenderTextureFormat.ARGB32);
+                }
+                catch { ReleaseTools(); throw; }
+            }
+            RenderTexture active = RenderTexture.active;
+            Graphics.Blit(tools, _tools);
+            RenderTexture.active = active;
+            _seen = true;
+        }
+
         /// <param name="still">How many pictures to add up where nothing moves.</param>
         /// <param name="moving">How many to add up while the camera moves.</param>
         /// <returns>The smooth picture. It belongs to this class.</returns>
@@ -90,8 +115,8 @@ namespace CS1Visuals
                 Release();
                 try
                 {
-                    _now = Make(picture.width, picture.height);
-                    _before = Make(picture.width, picture.height);
+                    _now = Make(picture.width, picture.height, RenderTextureFormat.ARGBHalf);
+                    _before = Make(picture.width, picture.height, RenderTextureFormat.ARGBHalf);
                 }
                 catch { Release(); throw; }
                 _restart = true;
@@ -111,7 +136,23 @@ namespace CS1Visuals
             _material.SetVector(Shift, new Vector4(_shift.x, _shift.y, _restart ? 0f : still, _restart ? 0f : moving));
             _material.SetVector(Full, new Vector4(picture.width, picture.height, 1f / picture.width, 1f / picture.height));
             _material.SetTexture(Before, _before);
-            Graphics.Blit(picture, _now, _material);
+            bool compare = _seen && _seenBefore;
+            RenderTexture changed = null;
+            if (compare)
+            {
+                changed = RenderTexture.GetTemporary(picture.width, picture.height, 0, RenderTextureFormat.R8, RenderTextureReadWrite.Linear);
+                _material.SetTexture(Tools, _tools);
+                _material.SetTexture(ToolsBefore, _toolsBefore);
+                Graphics.Blit(null, changed, _material, 1);
+            }
+            _material.SetTexture(Changed, compare ? (Texture)changed : Texture2D.blackTexture);
+            Graphics.Blit(picture, _now, _material, 0);
+            if (changed != null) RenderTexture.ReleaseTemporary(changed);
+            RenderTexture seen = _tools;
+            _tools = _toolsBefore;
+            _toolsBefore = seen;
+            _seenBefore = _seen;
+            _seen = false;
             RenderTexture result = _now;
             _now = _before;
             _before = result;
@@ -126,6 +167,15 @@ namespace CS1Visuals
             if (_now != null) Object.Destroy(_now);
             if (_before != null) Object.Destroy(_before);
             _now = _before = null;
+            ReleaseTools();
+        }
+
+        private void ReleaseTools()
+        {
+            if (_tools != null) Object.Destroy(_tools);
+            if (_toolsBefore != null) Object.Destroy(_toolsBefore);
+            _tools = _toolsBefore = null;
+            _seen = _seenBefore = false;
         }
 
         public void Remove()
@@ -138,9 +188,9 @@ namespace CS1Visuals
 #if UNITY_EDITOR
         internal static System.Func<RenderTexture, bool> TryCreate = delegate(RenderTexture t) { return t.Create(); };
 #endif
-        private static RenderTexture Make(int width, int height)
+        private static RenderTexture Make(int width, int height, RenderTextureFormat format)
         {
-            RenderTexture t = new RenderTexture(width, height, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
+            RenderTexture t = new RenderTexture(width, height, 0, format, RenderTextureReadWrite.Linear);
             t.wrapMode = TextureWrapMode.Clamp;
             t.filterMode = FilterMode.Bilinear;
             t.hideFlags = HideFlags.HideAndDontSave;
