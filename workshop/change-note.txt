@@ -1,1 +1,1 @@
-Version 0.32.1. Fixed: lines, zones, brushes and numbers of the tools left a trail on the picture while you moved the mouse, most of all when the game was paused. The number beside a new road also shook a little. Both came from Smooth edges.
+Version 0.32.2. Fixed: the sliders under Detail and the corner shading did nothing when another mod draws the city with dynamic resolution, such as Lumina. The note about other mods now also says which mod it found.

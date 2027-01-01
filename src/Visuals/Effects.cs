@@ -268,7 +268,7 @@ namespace CS1Visuals
             if (_smooth && grain != null && _film.enabled)
             {
                 strength = _film.m_Amount * _film.m_AmountScalar;
-                // The game sets this again before the next picture.
+                // GameState sets this again before the next picture.
                 _film.m_AmountScalar = 0f;
                 float across = _film.m_MapToScreen ? (float)width / grain.width : 1f, up = _film.m_MapToScreen ? (float)height / grain.height : 1f;
                 _sharpen.SetTexture(GrainTex, grain);

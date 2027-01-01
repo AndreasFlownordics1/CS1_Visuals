@@ -16,6 +16,12 @@ namespace CS1Visuals
         private readonly Light _sun, _moon;
         private readonly CameraController _camera;
         private readonly Camera _view;
+        private readonly ColossalFramework.FilmGrainEffect _film;
+        /// <summary>
+        /// The camera that draws the city. Not Camera.main: dynamic resolution (Lumina and the older mod) turns this camera off, draws with it by
+        /// hand, and has an empty camera of its own that Unity then calls the main one.
+        /// </summary>
+        public Camera View { get { return _view; } }
         private readonly DayNightDynamicCloudsProperties _clouds;
         private readonly RainProperties _rain;
         private readonly RainParticleProperties _rainParticles;
@@ -118,6 +124,7 @@ namespace CS1Visuals
             _sunShadow = _sun.shadowStrength; _moonShadow = _moon.shadowStrength;
             _sunResolution = _sun.shadowCustomResolution; _moonResolution = _moon.shadowCustomResolution;
             _view = _camera.GetComponent<Camera>();
+            _film = _camera.GetComponent<ColossalFramework.FilmGrainEffect>();
             _ownRain = new Rain(_rainParticles, _rain, _view, day);
             _ownClouds = new Clouds(_clouds, day);
             _map = _shown = lut.m_LUT;
@@ -130,8 +137,7 @@ namespace CS1Visuals
             problem = null;
             DayNightProperties day = DayNightProperties.instance;
             FogProperties fog = UnityEngine.Object.FindObjectOfType<FogProperties>();
-            GameObject camera = GameObject.FindGameObjectWithTag("MainCamera");
-            CameraController controller = camera == null ? null : camera.GetComponent<CameraController>();
+            CameraController controller = UnityEngine.Object.FindObjectOfType<CameraController>();
             if (day == null) problem = "DayNightProperties is missing";
             else if (day.sunLightSource == null || day.moonLightSource == null) problem = "Sun or moon light is missing";
             else if (fog == null) problem = "FogProperties is missing";
@@ -380,6 +386,8 @@ namespace CS1Visuals
             ColorLights();
             _blur.StayOff();
             _grainEffect.StayOff();
+            // The game does this too, but not when it finds another mod's camera. Smooth edges sets it to 0 for every picture.
+            if (_film != null) _film.m_AmountScalar = _day.m_filmGrainAmountScalar.Evaluate(_day.m_TimeOfDay);
             if (_raining > 0f)
             {
                 // Temperature, rain, fog, and how wet the ground is or how much snow lies on it.
@@ -551,6 +559,7 @@ namespace CS1Visuals
                 _day.m_bloomIntensity = _bloom; _day.m_bloomSampleDistance = _bloomReach; _day.m_bloomThreshold = _bloomFrom;
                 _day.m_filmGrainAmountScalar = _grain;
                 _grainEffect.Hide(false);
+                if (_film != null) _film.m_AmountScalar = _grain.Evaluate(_day.m_TimeOfDay);
                 _day.m_SunIntensity = _sunIntensity; _day.m_MoonIntensity = _moonIntensity; _day.m_Exposure = _exposure;
                 _day.m_RayleighScattering = _rayleigh; _day.m_MieScattering = _mie;
                 _day.m_SunAnisotropyFactor = _sunAnisotropy; _day.m_SunSize = _sunSize; _day.m_MoonSize = _moonSize; _day.m_StarsIntensity = _stars; _day.m_OuterSpaceIntensity = _space;

@@ -135,7 +135,7 @@ namespace CS1Visuals
         {
             _panel.ShowForTest(0);
             UILabel help = Label(Text.HelpPresets), status = new List<UILabel>(All<UILabel>()).Find(delegate(UILabel l) { return l.textAlignment == UIHorizontalAlignment.Right && l.width > 200 * Screen.height / 1080f; });
-            List<string> texts = new List<string> { Text.Failed, string.Format(Text.PartFailed, "Skies, Distance"), string.Format(Text.Overlap, "Lumina, PostProcessFX") };
+            List<string> texts = new List<string> { Text.Failed, string.Format(Text.PartFailed, "Skies, Distance"), string.Format(Text.Overlap, "Lumina, PostProcessFX"), string.Format(Text.Overlap, "Lumina (in A Mod with a Name That Does No...)") };
             foreach (FieldInfo f in typeof(Text).GetFields()) if (f.Name.EndsWith("Help") || f.Name.StartsWith("Help")) texts.Add((string)f.GetRawConstantValue());
             foreach (Param p in Params.All) texts.Add(p.Help);
             foreach (Look l in Looks.All) texts.Add(l.Description);

@@ -67,6 +67,22 @@ namespace CS1Visuals
         }
     }
 
+    /// <summary>Dynamic resolution works like this: the game's camera is off, and an empty camera draws with it by hand.</summary>
+    [ExecuteInEditMode]
+    public class DrawsByHand : MonoBehaviour
+    {
+        public Camera City;
+        public RenderTexture Large;
+        private void OnRenderImage(RenderTexture source, RenderTexture destination)
+        {
+            RenderTexture before = City.targetTexture;
+            City.targetTexture = Large;
+            City.Render();
+            City.targetTexture = before;
+            Graphics.Blit(Large, destination);
+        }
+    }
+
     public static class EffectsTest
     {
         private static Camera _camera;
@@ -125,6 +141,7 @@ namespace CS1Visuals
             _report += "the game's own grain is off meanwhile: " + (film.m_AmountScalar == 0f) + "\n";
             Compare("off after edges", none, Shot("9-edges-off", 0, 6, 0));
             _report += "the game has its own smoothing back: " + (controller.m_SMAA == edges) + "\n";
+            ByHand();
             Shot("9-again", 60, 8, 35, 35, 100);
             Matrix4x4 offset = _camera.projectionMatrix;
             offset[0, 2] = 0.125f;
@@ -154,6 +171,51 @@ namespace CS1Visuals
             Compare("removed", none, Shot("7-removed", -1, 0, 0));
             Wire();
             _report += "the game has its own smoothing back: " + (controller.m_SMAA == edges) + ", and the lens: " + Straight() + ", nothing is left on the camera: " + (_camera.GetComponent<FinishOnCamera>() == null) + "\n";
+        }
+
+        private static void ByHand()
+        {
+            Camera city = _camera;
+            GameObject o = new GameObject("dynamic resolution");
+            Camera empty = o.AddComponent<Camera>(); empty.cullingMask = 0; empty.targetTexture = new RenderTexture(1600, 900, 24);
+            DrawsByHand hand = o.AddComponent<DrawsByHand>(); hand.City = city; hand.Large = new RenderTexture(2400, 1350, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
+            city.enabled = false;
+            // In the game these come from Unity's events for the city's camera.
+            Camera.CameraCallback first = delegate(Camera c) { if (c == city) _effects.BeforeDrawing(0f, Color.black, false, false, false); };
+            Camera.CameraCallback last = delegate(Camera c) { if (c == city) _effects.AfterDrawing(); };
+            Camera.onPreCull += first; Camera.onPostRender += last;
+            _camera = empty;
+            try
+            {
+                float[][] all = { new float[] { 0, 100, 0, 0 }, new float[] { 100, 0, 0, 0 }, new float[] { 0, 0, 0, 100 }, new float[] { 0, 0, 35, 0 } };
+                string[] names = { "sharp", "corners", "smooth edges", "soft shadows" };
+                Color32[] none = Drawn("10-hand-off", new float[4]);
+                for (int i = 0; i < all.Length; i++)
+                {
+                    float[] v = { all[i][0], all[i][1], all[i][2], all[i][3] };
+                    Color32[] now = Drawn("10-hand-" + names[i].Replace(' ', '-'), v);
+                    int changed = 0;
+                    for (int k = 0; k < now.Length; k++) if (Math.Abs(now[k].g - none[k].g) > 2) changed++;
+                    Compare("drawn by hand, " + names[i], none, now);
+                    if (changed < 1000) throw new Exception("Drawn by hand, " + names[i] + " does nothing");
+                }
+                if (!Lens(city)) throw new Exception("The lens was not put back after drawing by hand");
+            }
+            finally
+            {
+                Camera.onPreCull -= first; Camera.onPostRender -= last;
+                _camera = city; city.enabled = true;
+                UnityEngine.Object.DestroyImmediate(o);
+            }
+        }
+
+        private static bool Lens(Camera c) { Matrix4x4 m = c.projectionMatrix; return m[0, 2] == 0f && m[1, 2] == 0f; }
+
+        /// <param name="v">Corners, sharpness, soft shadows, smooth edges.</param>
+        private static Color32[] Drawn(string name, float[] v)
+        {
+            _effects.Apply(new GameState.Values { Corners = v[0], Size = 8, Sharp = v[1], Soft = v[2], Edges = v[3] }, false, false);
+            return Shot(name, -1, 0, 0, 0, 1);
         }
 
         private static bool Straight() { Matrix4x4 m = _camera.projectionMatrix; return m[0, 2] == 0f && m[1, 2] == 0f; }

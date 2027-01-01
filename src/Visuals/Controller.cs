@@ -136,7 +136,8 @@ namespace CS1Visuals
             string problem;
             _state = GameState.Capture(!_themeMixer, out problem);
             if (_state == null) throw new InvalidOperationException(problem);
-            _camera = Camera.main;
+            _camera = _state.View;
+            if (Camera.main != _camera) Mod.Log("Another mod draws the city through a camera of its own" + (Camera.main == null ? "." : ": " + Camera.main.name + "."));
             _effects = Effects.Load(_camera);
             _trees = new DistantTrees(_effects == null ? null : _effects.Shrink);
             _treeShade = new TreeShade();
@@ -736,6 +737,17 @@ namespace CS1Visuals
         private const string ThemeMixer = "ThemeMixer", VisibilityControl = "VisibilityControl", ToggleIt = "ToggleIt", BuildAssist = "CS1_BuildAssist", Rotterdam = "RoadTextureTerrainEdgeRemover";
         private bool _themeMixer, _rotterdam;
 
+        /// <summary>What the Content Manager calls a mod, or nothing when the mod does not say.</summary>
+        private static string Title(PluginManager.PluginInfo mod)
+        {
+            try
+            {
+                ICities.IUserMod[] found = mod.GetInstances<ICities.IUserMod>();
+                return found.Length == 0 ? "" : found[0].Name ?? "";
+            }
+            catch (Exception) { return ""; }
+        }
+
         private void FindOtherMods()
         {
             string[] same = { "RenderIt", "Lumina", "Relight", "DaylightClassic", "PostProcessFX", "PlayIt", "UltimateEyecandy", "ShadowStrengthAdjuster", "ADCloudReplacer", ThemeMixer, Rotterdam, VisibilityControl };
@@ -752,7 +764,12 @@ namespace CS1Visuals
                     string clash = Array.Find(same, isIt), other = clash ?? Array.Find(beside, isIt);
                     if (other == null || others.Contains(other)) continue;
                     others.Add(other);
-                    if (clash != null) overlap.Add(clash);
+                    if (clash == null) continue;
+                    string title = Title(p);
+                    Mod.Log("Also enabled: " + clash + ", in the mod \"" + title + "\", folder " + p.name + ".");
+                    // Some mods are known under another name than their file has.
+                    bool known = title.Replace(" ", "").IndexOf(clash, StringComparison.OrdinalIgnoreCase) >= 0;
+                    overlap.Add(known || title.Length == 0 ? clash : clash + " (in " + (title.Length > 32 ? title.Substring(0, 30).TrimEnd() + "..." : title) + ")");
                 }
             }
             _themeMixer = others.Contains(ThemeMixer);
