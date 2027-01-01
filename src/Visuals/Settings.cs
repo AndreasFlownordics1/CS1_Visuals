@@ -34,7 +34,7 @@ namespace CS1Visuals
         {
             [XmlAttribute] public string Name;
             public GroundChoice[] Ground;
-            /// <summary>Those for fertile land and forest, or null in a mix from before version 6.</summary>
+            /// <summary>Those for the parts of the ground, or null in a mix from before version 6. Mixes from before 0.32.0 have none for sizes.</summary>
             public Entry[] Sliders;
 
             public string From(Part p)
@@ -132,6 +132,28 @@ namespace CS1Visuals
             return s == null ? Soil.Plain : new Soil { Strength = this[s[0]] / 100f, Light = this[s[1]] / 100f, Color = this[s[2]] / 100f, Warmth = this[s[3]] / 100f };
         }
 
+        /// <summary>How large the sliders make the textures of the ground.</summary>
+        public Sizes Sizes { get { return SizesFrom(delegate(P id) { return this[id]; }); } }
+
+        /// <summary>The same for a mix. One without sizes was made when every texture had its own.</summary>
+        public static Sizes SizesOf(Mix mix) { return SizesFrom(delegate(P id) { return InMix(mix, id); }); }
+
+        private static Sizes SizesFrom(Func<P, float> value)
+        {
+            return new Sizes
+            {
+                Grass = value(P.GrassSize) / 100f, Earth = value(P.EarthSize) / 100f, Gravel = value(P.GravelSize) / 100f, Paving = value(P.PavingSize) / 100f,
+                Rock = value(P.RockSize) / 100f, Sand = value(P.SandSize) / 100f, Ore = value(P.OreSize) / 100f, Oil = value(P.OilSize) / 100f
+            };
+        }
+
+        private static float InMix(Mix mix, P id)
+        {
+            Param p = Params.Get(id);
+            Entry e = mix.Sliders == null ? null : Array.Find(mix.Sliders, delegate(Entry x) { return Named(x) == p; });
+            return e == null ? p.Game : p.Snap(e.Value);
+        }
+
         /// <summary>Recommended, Natural, Map, the key of a theme, or Automatic.</summary>
         public string From(Part p)
         {
@@ -151,7 +173,7 @@ namespace CS1Visuals
 
         public Mix FindMix(string name) { return Array.Find(Mixes, delegate(Mix m) { return string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase); }); }
 
-        /// <summary>Keeps a ground and its colors under a name. One with the same name is replaced.</summary>
+        /// <summary>Keeps a ground with its colors and sizes under a name. One with the same name is replaced.</summary>
         public void SaveMix(string name, Func<Part, string> from)
         {
             List<Mix> all = new List<Mix>(Array.FindAll(Mixes, delegate(Mix m) { return !string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase); }));
@@ -159,7 +181,7 @@ namespace CS1Visuals
             {
                 Name = name,
                 Ground = Array.ConvertAll<Part, GroundChoice>(Parts.All, delegate(Part p) { return new GroundChoice { Part = p.ToString(), From = from(p) }; }),
-                Sliders = Array.FindAll(Sliders, delegate(Entry e) { return Params.IsSoil(Named(e).Id); })
+                Sliders = Array.FindAll(Sliders, delegate(Entry e) { return Params.IsOfPart(Named(e).Id); })
             });
             all.Sort(delegate(Mix a, Mix b) { return string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase); });
             Mixes = all.ToArray();
@@ -173,10 +195,14 @@ namespace CS1Visuals
         {
             foreach (Part p in Parts.All) Take(p, mix.From(p));
             Sliders = mix.Sliders;
+            foreach (Param p in Params.All) if (Params.IsSize(p.Id)) this[p.Id] = InMix(mix, p.Id);
         }
 
         /// <summary>Whether the sliders are where a mix has them.</summary>
-        public bool HasSliders(Mix mix) { return mix.Sliders == null || Array.TrueForAll(mix.Sliders, delegate(Entry e) { Param p = Named(e); return p == null || this[p.Id] == p.Snap(e.Value); }); }
+        public bool HasSliders(Mix mix)
+        {
+            return Sizes.Equals(SizesOf(mix)) && (mix.Sliders == null || Array.TrueForAll(mix.Sliders, delegate(Entry e) { Param p = Named(e); return p == null || this[p.Id] == p.Snap(e.Value); }));
+        }
 
         public Settings Clone()
         {

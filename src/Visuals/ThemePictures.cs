@@ -33,6 +33,7 @@ namespace CS1Visuals
             public string From;
             public int Part;
             public Soil Soil;
+            public Sizes Sizes;
             /// <summary>Done also when there is nothing to show. Drawn only when the picture is that of From.</summary>
             public bool Done, Drawn;
             public Texture2D Picture;
@@ -50,6 +51,7 @@ namespace CS1Visuals
         private string _from;
         private int _part;
         private Soil _soil;
+        private Sizes _sizes;
         /// <summary>A theme whose grass is being read before the picture can be drawn, and the average of that grass.</summary>
         private string _asked;
         private float[] _answer;
@@ -119,14 +121,16 @@ namespace CS1Visuals
         /// <param name="from">Recommended, Natural, Map, the key of a theme, several of them from Join, or null for no picture.</param>
         /// <param name="part">One of the parts, or Everything.</param>
         /// <param name="soil">What the sliders make of a part that is only a color.</param>
-        public void Show(int place, string from, int part, Soil soil)
+        /// <param name="sizes">How large the textures are laid out.</param>
+        public void Show(int place, string from, int part, Soil soil, Sizes sizes)
         {
             Place p = _places[place];
             bool same = p.From == from && p.Part == part;
-            if (same && p.Soil.Equals(soil)) return;
+            if (same && p.Soil.Equals(soil) && p.Sizes.Equals(sizes)) return;
             p.From = from;
             p.Part = part;
             p.Soil = soil;
+            p.Sizes = sizes;
             p.Done = false;
             // After a slider has moved, the old picture stays until there is a new one.
             if (!same) p.Drawn = false;
@@ -156,6 +160,7 @@ namespace CS1Visuals
             _from = _drawing.From;
             _part = _drawing.Part;
             _soil = _drawing.Soil;
+            _sizes = _drawing.Sizes;
             // A picture less is no reason to give up the rest.
             try { Begin(); }
             catch (Exception e) { Finish(e); }
@@ -171,7 +176,7 @@ namespace CS1Visuals
             else if (asked != null) { _ground.Know(asked, _answer); return; }
             // Something else may have been asked for since.
             if (_drawing.From != _from || _drawing.Part != _part) return;
-            _drawing.Done = problem != null || _drawing.Soil.Equals(_soil);
+            _drawing.Done = problem != null || _drawing.Soil.Equals(_soil) && _drawing.Sizes.Equals(_sizes);
             if (problem != null) return;
             _drawing.Picture.LoadRawTextureData(_pixels);
             _drawing.Picture.Apply(false);
@@ -199,7 +204,8 @@ namespace CS1Visuals
                 added = _ground.Added((Part)_part, from[1], ThemeOf(from[1]), from[0], _soil);
             }
             // The cards for a part that lies in the grass all have the same grass.
-            string holds = _part != Everything && Parts.IsInGrass((Part)_part) ? from[0] + Across[_part] : null;
+            string holds = _part != Everything && Parts.IsInGrass((Part)_part) ? from[0] + Across[_part] + " " + _sizes.Grass : null;
+            float[] sizes = Array.ConvertAll(needs, delegate(string[] n) { return _sizes.Of(PartOf(n)); });
             for (int i = 0; i < needs.Length; i++)
             {
                 string key = from[Math.Min(i, from.Length - 1)];
@@ -207,17 +213,20 @@ namespace CS1Visuals
                 if (i == 0 && holds != null && holds == _holds) continue;
                 themes[i] = ThemeOf(key);
                 // What a theme lacks, the city shows from the map.
-                if (themes[i] == null || themes[i].Texture(needs[i][0]) == null) { _ground.Sample(needs[i][0], natural, _samples[i]); themes[i] = null; }
+                if (themes[i] == null || themes[i].Texture(needs[i][0]) == null) { _ground.Sample(needs[i][0], natural, _samples[i]); _samples[i].Meters *= sizes[i]; themes[i] = null; }
                 else water = Ground.InPlainLight(themes[i].Numbers("waterClean")) ?? water;
             }
             _holds = holds;
             int part = _part;
             _job = new Job(delegate
             {
-                Read(themes, needs, part == Everything ? 24f : Across[part]);
+                Read(themes, needs, sizes, part == Everything ? 24f : Across[part]);
                 Draw(part, water, added);
             });
         }
+
+        /// <summary>The part that a texture belongs to.</summary>
+        private static Part PartOf(string[] need) { return need == Grass ? Part.Grass : need == Waves ? Part.Water : (Part)Array.FindIndex(Alone, delegate(string[][] a) { return a[a.Length - 1] == need; }); }
 
         private static bool IsTheme(string from) { return from != Parts.Recommended && from != Parts.Natural && from != Parts.Map; }
 
@@ -233,7 +242,8 @@ namespace CS1Visuals
         // These two run beside the game.
 
         /// <param name="themes">One for each picture that is needed, or null where it is there already.</param>
-        private void Read(Theme[] themes, string[][] needs, float across)
+        /// <param name="sizes">How large each of them is laid out.</param>
+        private void Read(Theme[] themes, string[][] needs, float[] sizes, float across)
         {
             using (PackageReader r = new PackageReader())
                 for (int i = 0; i < needs.Length; i++)
@@ -244,7 +254,7 @@ namespace CS1Visuals
                     _samples[i].Meters = 0f;
                     if (t == null) continue;
                     r.Open(t.File);
-                    _samples[i].Read(r, t, _packed, often > 0f ? 1f / often : 16f, across);
+                    _samples[i].Read(r, t, _packed, (often > 0f ? 1f / often : 16f) * sizes[i], across);
                 }
         }
 

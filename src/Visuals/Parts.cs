@@ -5,6 +5,30 @@ namespace CS1Visuals
     /// <summary>What the ground is made of. Each can come from another map theme.</summary>
     public enum Part { Grass, Earth, Gravel, Paving, Roads, Rock, Sand, Ore, Oil, Fertile, Forest, Water }
 
+    /// <summary>How large the texture of each part is laid out, as a share of its own size. Roads and water have no such number in the game.</summary>
+    public struct Sizes
+    {
+        public float Grass, Earth, Gravel, Paving, Rock, Sand, Ore, Oil;
+
+        public static Sizes Plain { get { return new Sizes { Grass = 1f, Earth = 1f, Gravel = 1f, Paving = 1f, Rock = 1f, Sand = 1f, Ore = 1f, Oil = 1f }; } }
+
+        public float Of(Part p)
+        {
+            switch (p)
+            {
+                case Part.Grass: return Grass;
+                case Part.Earth: return Earth;
+                case Part.Gravel: return Gravel;
+                case Part.Paving: return Paving;
+                case Part.Rock: return Rock;
+                case Part.Sand: return Sand;
+                case Part.Ore: return Ore;
+                case Part.Oil: return Oil;
+                default: return 1f;
+            }
+        }
+    }
+
     /// <summary>The names of the parts, and the sources that are not a theme of the player.</summary>
     public static class Parts
     {

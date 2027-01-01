@@ -26,6 +26,7 @@ namespace CS1Visuals
         public const string ResetPageHelp = "Puts everything on this page back to the preset's values.";
         public const string ResetSkiesHelp = "The game's own living sky again, by day and at night.";
         public const string ResetThemesHelp = "The recommended ground on the game's own maps, and the map's own theme where it has one.";
+        public const string ResetPartHelp = "The ground that belongs to this map again, with the texture at its own size.";
         public const string ResetSoilHelp = "The color that belongs to this map again, with all four sliders back in place.";
 
         public const string RecommendedSub = "For the best picture";

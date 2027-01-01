@@ -58,7 +58,7 @@ namespace CS1Visuals
         public bool Has(Param p)
         {
             if (Stopped != null && p.Group != null && Stopped.Contains(p.Group)) return false;
-            return p.Group == Params.Ground || Params.IsSoil(p.Id) ? !Ground.External : p.Group != Params.Distance || !ExternalDistances;
+            return p.Group == Params.Ground || Params.IsOfPart(p.Id) ? !Ground.External : p.Group != Params.Distance || !ExternalDistances;
         }
         public bool Lapsing { get { return Settings.OwnTime && Params.DayLength(Settings[P.TimeLapse]) > 0; } }
         /// <summary>The hour a time lapse has come to.</summary>

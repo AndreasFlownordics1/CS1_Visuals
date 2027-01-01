@@ -650,11 +650,34 @@ internal static class Tests
         s.Save(path);
         r = Settings.Load(path, quiet);
         Settings.Mix woods = r.FindMix("Woods");
-        Check(woods.Sliders.Length == 8 && r.HasSliders(woods), "a mix remembers the colors of fertile land and forest");
+        Check(woods.Sliders.Length == 16 && r.HasSliders(woods), "a mix remembers the colors of fertile land and forest");
         r[P.ForestColor] = 0; r[P.Haze] = 5;
         Check(!r.HasSliders(woods), "and is not in use with others");
         r.UseMix(woods);
         Check(r[P.Forest] == 150 && r[P.ForestColor] == 40 && r[P.FertileWarmth] == -20 && r[P.Haze] == 5 && r.HasSliders(woods), "using it brings them back, and no other slider");
+        Check(r.Sizes.Equals(Sizes.Plain), "textures have their own size until a slider is moved");
+        r[P.GravelSize] = 200; r[P.OilSize] = 10;
+        Check(r.Sizes.Of(Part.Gravel) == 2f && r.Sizes.Of(Part.Oil) == 0.25f && r.Sizes.Of(Part.Earth) == 1f && r.Sizes.Of(Part.Roads) == 1f && !Array.Exists(Params.All, delegate(Param p) { return Params.IsSize(p.Id) && p.PartOfLook; }) && !r.HasSliders(woods), "each size belongs to one part and to no preset");
+        r.SaveMix("Coarse", r.From);
+        r.Save(path);
+        r = Settings.Load(path, quiet);
+        r.UseMix(r.FindMix("Woods"));
+        Check(r.Sizes.Equals(Sizes.Plain), "a mix brings its own sizes back");
+        r.UseMix(r.FindMix("Coarse"));
+        Check(r[P.GravelSize] == 200 && r[P.OilSize] == 25 && Settings.SizesOf(r.FindMix("Coarse")).Gravel == 2f && r.HasSliders(r.FindMix("Coarse")), "and one with others keeps them in the file");
+        Settings.Mix early = new Settings.Mix { Name = "Early", Ground = new Settings.GroundChoice[0] };
+        Check(!r.HasSliders(early), "a mix from before there were sizes is not in use with others");
+        r.UseMix(early);
+        Check(r.Sizes.Equals(Sizes.Plain) && r.HasSliders(early), "and it has the themes' own");
+        for (int i = 0; i < Parts.All.Length; i++)
+        {
+            P[] own = Params.OfPart(Parts.All[i]);
+            Check((own == null) == (Parts.All[i] == Part.Roads || Parts.All[i] == Part.Water), Parts.All[i] + " has sliders if the game can show them");
+            if (own == null || own.Length != 1) continue;
+            Settings one = Settings.Defaults();
+            one[own[0]] = 300;
+            Check(Array.TrueForAll(Parts.All, delegate(Part p) { return one.Sizes.Of(p) == (p == Parts.All[i] ? 3f : 1f); }), Parts.All[i] + " has a size of its own");
+        }
         File.WriteAllText(path, "<Settings><Mixes><Mix Name='A'/><Mix><Ground/></Mix><Mix Name='B'><Ground><GroundChoice Part='Grass' From='map'/><GroundChoice Part='Rock'/><GroundChoice From='map'/></Ground></Mix></Mixes></Settings>");
         r = Settings.Load(path, quiet);
         Check(r.Mixes.Length == 1 && r.Mixes[0].From(Part.Grass) == Parts.Map && r.Mixes[0].From(Part.Rock) == Parts.Automatic, "damaged mixes in the file do no harm");
@@ -979,7 +1002,7 @@ internal static class Tests
             float v = p.Min;
             for (int i = Math.Min(10, (int)Math.Round((p.Max - p.Min) / p.Step)); i > 0; i--) { float n = p.Snap(v + p.Step); moves &= n > v && p.Show(n) != p.Show(v); v = n; }
             Check(moves, p.Id + " shows every step");
-            Check(Array.IndexOf(new P[] { P.Strength, P.ColorTable, P.SkyShare, P.SkyTurn, P.SkyLight, P.SkyDims, P.Daylight, P.FollowSun, P.MovingClouds }, p.Id) >= 0 || Params.IsSoil(p.Id) ? p.Group == null : Array.IndexOf(Params.Groups, p.Group) >= 0, p.Id + " is on a page");
+            Check(Array.IndexOf(new P[] { P.Strength, P.ColorTable, P.SkyShare, P.SkyTurn, P.SkyLight, P.SkyDims, P.Daylight, P.FollowSun, P.MovingClouds }, p.Id) >= 0 || Params.IsOfPart(p.Id) ? p.Group == null : Array.IndexOf(Params.Groups, p.Group) >= 0, p.Id + " is on a page");
         }
         foreach (string g in Params.Groups)
         {

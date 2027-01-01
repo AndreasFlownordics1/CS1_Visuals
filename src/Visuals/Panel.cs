@@ -451,7 +451,7 @@ namespace CS1Visuals
             hold.eventMouseUp += delegate { _controller.Compare(false); };
             Explain(hold, Text.CompareHelp);
             _resetPage = _kit.Button(footer, Text.ResetPage, 13, Inner - 124, 48, 124, 30, delegate { ResetPage(); });
-            Explain(_resetPage, delegate { return _tab == ThemesPage ? IsSoil ? Text.ResetSoilHelp : Text.ResetThemesHelp : _tab == SkiesPage ? Text.ResetSkiesHelp : Text.ResetPageHelp; });
+            Explain(_resetPage, delegate { return _tab == ThemesPage ? IsSoil ? Text.ResetSoilHelp : _part != ThemePictures.Everything && Params.OfPart((Part)_part) != null ? Text.ResetPartHelp : Text.ResetThemesHelp : _tab == SkiesPage ? Text.ResetSkiesHelp : Text.ResetPageHelp; });
         }
 
         private Card StartCard(UIComponent parent, float x, float y, float w, float h, Action click)

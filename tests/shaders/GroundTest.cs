@@ -194,6 +194,13 @@ namespace CS1Visuals
             r += Result(Of(Places[5]) == own[5] && Of(Places[8]) == own[8] && Of(Places[9]) == own[9] && Of(Places[13]) == own[13], "city: and the rest is the map's own");
             r += Result(Close(two.x, 1f / 128f) && Close(one.y, 1f / 64f) && Close(two.y, 1f / 32f) && Close(one.x, 1f / 32f) && Close(one.w, 0.006f) && Close(one.z, 0.006f / 4f) && Close(two.z, 0.031f), "city: each is laid out in its own size");
             r += Result(Close(Say(Numbers[4]).y, 0.0043f) && Close(Say(Numbers[2]).x, 0.01f) && Close(Say(Numbers[2]).w, 0.006f) && Say(Numbers[6]) == numbers[6], "city: fertile land is calm and the water is the map's own");
+            Ground.Sliders wide = lively;
+            wide.Sizes.Grass = 2f;
+            g.Apply(from, wide, true, false);
+            Until(g);
+            r += Result(Close(Say(Numbers[1]).x, 1f / 256f) && Close(Say(Numbers[0]).y, 1f / 64f), "city: natural grass can be larger too");
+            g.Apply(from, lively, true, false);
+            Until(g);
             Texture painted = Of(Places[0]);
 
             g.Apply(from, plain, true, true);
@@ -275,6 +282,22 @@ namespace CS1Visuals
             one = Say(Numbers[0]);
             two = Say(Numbers[1]);
             r += Result(Close(two.x, 0.01f) && Close(one.y, 0.02f) && Close(one.x, 0.03f) && Close(two.y, 0.04f) && Close(one.w, 0.05f) && Close(two.z, 0.06f) && Close(two.w, 0.07f) && Close(one.z, 0.08f) && Close(Say(Numbers[2]).w, 0.09f), "city: and lays them out as it wants");
+            // Larger textures are laid out less often, each by its own slider. The bumps of cliffs follow the cliffs.
+            Texture gravelThere = Of(Places[3]), oreThere = Of(Places[5]);
+            Ground.Sliders sized = plain;
+            sized.Sizes.Gravel = 2f;
+            sized.Sizes.Rock = 0.5f;
+            sized.Sizes.Ore = 4f;
+            g.Apply(from, sized, true, false);
+            Until(g);
+            Vector4 oneSized = Say(Numbers[0]), twoSized = Say(Numbers[1]);
+            r += Result(Close(twoSized.y, 0.02f) && Close(oneSized.w, 0.1f) && Close(Say(Numbers[2]).w, 0.18f) && Close(twoSized.z, 0.015f) && Close(twoSized.x, 0.01f) && Close(oneSized.y, 0.02f) && Close(oneSized.x, 0.03f) && Close(oneSized.z, 0.08f) && Close(twoSized.w, 0.07f)
+                && Of(Places[3]) == gravelThere && Of(Places[5]) == oreThere, "city: a slider changes the size of one texture, and nothing is loaded again");
+            g.Apply(from, sized, true, true);
+            r += Result(Same(own, numbers), "city: comparing shows the map's own sizes");
+            g.Apply(from, plain, true, false);
+            Until(g);
+            r += Result(Say(Numbers[0]) == one && Say(Numbers[1]) == two, "city: and back at 100 % they are as the theme wants");
             Shader.SetGlobalColor("_CS1VTest", new Color(0.2f, 0.4f, 0.6f, 0.7f));
             r += Result(Close(Say(Numbers[2]).z, 0.3f) && Close(Say(Numbers[5]).y, -0.02f) && Say(Numbers[6]) == Say("_CS1VTest"), "city: with its own colors for grass and water");
             Color32 want = new Color32(100, 60, 50, 120);

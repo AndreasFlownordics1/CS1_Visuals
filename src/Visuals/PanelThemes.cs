@@ -19,8 +19,8 @@ namespace CS1Visuals
         private ThemePictures _pictures;
         private UILabel _groundsAt;
         private UIPanel _pager, _groundRow, _nameRow, _groundCards, _groundFoot;
-        /// <summary>The sliders for the parts that are only a color.</summary>
-        private readonly Dictionary<Part, UIPanel> _soils = new Dictionary<Part, UIPanel>();
+        /// <summary>The sliders below the cards: four for a part that is only a color, and the size for one with a texture.</summary>
+        private readonly Dictionary<Part, UIPanel> _ownSliders = new Dictionary<Part, UIPanel>();
         private UIButton _earlier, _later, _ground, _saveName, _groundNote;
         /// <summary>The page on the Workshop that a click on the note opens, or null.</summary>
         private string _noteLink;
@@ -62,7 +62,7 @@ namespace CS1Visuals
             Explain(_kit.IconButton(_nameRow, UiKit.Close, Inner - UiKit.IconSize, 1, delegate { NameMix(false); }), Text.CancelHelp);
             _nameRow.isVisible = false;
 
-            const int down = 4, few = 2;
+            const int down = 4;
             const float wide = 112;
             _groundCards = Block(page, Pad, GroundsTop, Inner, down * GroundStep);
             _groundCards.eventMouseWheel += delegate(UIComponent c, UIMouseEventParameter e) { e.Use(); TurnPage(e.wheelDelta > 0f ? -1 : 1); };
@@ -77,19 +77,21 @@ namespace CS1Visuals
             _groundNote = Note(_groundFoot, wide, delegate { return _noteLink; }, delegate { return _noteLink == null ? Text.HelpThemes : _mixLacks ? Text.GetMixHelp : Text.GetThemeHelp; });
             _pager = Pager(_groundFoot, wide, TurnPage, out _groundsAt, out _earlier, out _later);
 
-            // The color that fertile land and trees leave on the grass can be adjusted too, below fewer cards.
+            // The size of a texture and the color that fertile land and trees leave on the grass can be adjusted too, below fewer cards.
             foreach (Part p in Parts.All)
             {
-                if (!Parts.IsColor(p)) continue;
-                const float rows = GroundsTop + few * GroundStep + 5 + ChoiceHeight + 9;
-                UIPanel sliders = _soils[p] = _kit.Area(page, 0, rows, Width, Content - rows);
+                if (Params.OfPart(p) == null) continue;
+                float rows = GroundsTop + RowsOver(p) * GroundStep + 5 + ChoiceHeight + 9;
+                UIPanel sliders = _ownSliders[p] = _kit.Area(page, 0, rows, Width, Content - rows);
                 float y = 0;
-                foreach (P id in Params.SoilOf(p)) { AddRow(sliders, Params.Get(id), y); y += RowStep; }
+                foreach (P id in Params.OfPart(p)) { AddRow(sliders, Params.Get(id), y); y += RowStep; }
             }
         }
 
-        /// <summary>How many cards the page shows. Below those for a color there are sliders.</summary>
-        private int GroundsShown { get { return IsSoil ? 2 * GroundsAcross : _grounds.Count; } }
+        /// <summary>How many rows of cards there are above the sliders of a part.</summary>
+        private static int RowsOver(Part p) { return Parts.IsColor(p) ? 2 : Params.OfPart(p) != null ? 3 : 4; }
+        /// <summary>How many cards the page shows.</summary>
+        private int GroundsShown { get { return _part == ThemePictures.Everything ? _grounds.Count : RowsOver((Part)_part) * GroundsAcross; } }
         private bool IsSoil { get { return _part != ThemePictures.Everything && Parts.IsColor((Part)_part); } }
 
         // The list with all names
@@ -209,12 +211,12 @@ namespace CS1Visuals
                 c.Key = n < keys.Count ? keys[n] : null;
                 c.Name.text = c.Key == null ? "" : _kit.Fit(GroundName(c.Key), 12, Third);
                 c.Choose(c.Key != null && c.Key == used);
-                _pictures.Show(i, Pictured(c.Key), _part, soil);
+                _pictures.Show(i, Pictured(c.Key), _part, soil, SizesWith(c.Key));
             }
             float down = shown / GroundsAcross * GroundStep;
             _kit.Put(_groundCards, Pad, GroundsTop, Inner, down);
             _kit.Put(_groundFoot, Pad, GroundsTop + down + 5, Inner, ChoiceHeight);
-            foreach (KeyValuePair<Part, UIPanel> s in _soils) s.Value.isVisible = _part == (int)s.Key && !_controller.Ground.External;
+            foreach (KeyValuePair<Part, UIPanel> s in _ownSliders) s.Value.isVisible = _part == (int)s.Key && !_controller.Ground.External;
             _pager.isVisible = pages > 1;
             _groundsAt.text = string.Format(Text.PageOf, _groundPage + 1, pages);
             _earlier.isEnabled = _groundPage > 0;
@@ -223,10 +225,20 @@ namespace CS1Visuals
 
             string main = MainGround();
             _partDots[0].isVisible = false;
-            foreach (Part p in Parts.All) _partDots[(int)p + 1].isVisible = !GoesWith(p, main) || !_controller.Settings.SoilOf(p).Equals(Soil.Plain);
+            foreach (Part p in Parts.All) _partDots[(int)p + 1].isVisible = !GoesWith(p, main) || IsAdjusted(p);
             ShowGroundNote();
             ShowHelp();
         }
+
+        /// <summary>Whether a slider of this part has been moved.</summary>
+        private bool IsAdjusted(Part p)
+        {
+            P[] sliders = Params.OfPart(p);
+            return sliders != null && Array.Exists(sliders, delegate(P id) { return _controller.Settings[id] != Params.Get(id).Game; });
+        }
+
+        /// <summary>How large the textures are on a card. A mix of the player has sizes of its own.</summary>
+        private Sizes SizesWith(string key) { return key != null && key.StartsWith(MixKey) ? Settings.SizesOf(_controller.Settings.FindMix(key.Substring(MixKey.Length))) : _controller.Settings.Sizes; }
 
         /// <summary>What a card shows. A mix has a source for each part of the picture, and what lies in the grass is shown in the one the city has.</summary>
         private string Pictured(string key)
@@ -355,14 +367,14 @@ namespace CS1Visuals
             });
         }
 
-        /// <summary>Puts back what the page is about: one part or all of them, and the sliders for their colors.</summary>
+        /// <summary>Puts back what the page is about: one part or all of them, and their sliders.</summary>
         private void ResetGround(Settings s)
         {
             foreach (Part p in Parts.All)
             {
                 if (_part != ThemePictures.Everything && _part != (int)p) continue;
                 s.Take(p, Parts.Automatic);
-                P[] sliders = Params.SoilOf(p);
+                P[] sliders = Params.OfPart(p);
                 if (sliders != null) foreach (P id in sliders) s.Reset(id);
             }
         }

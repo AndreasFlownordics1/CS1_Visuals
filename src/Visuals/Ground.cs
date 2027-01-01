@@ -18,8 +18,10 @@ namespace CS1Visuals
             public float Variety, Detail, Dry, Grass, Earth, Paving, Roads, Rock;
             /// <summary>What fertile land and trees leave on the grass.</summary>
             public Soil Fertile, Forest;
+            /// <summary>How large each texture is laid out.</summary>
+            public Sizes Sizes;
 
-            public static Sliders Neutral { get { return new Sliders { Detail = 1f, Fertile = Soil.Plain, Forest = Soil.Plain, Grass = 1f, Earth = 1f, Paving = 1f, Roads = 1f, Rock = 1f }; } }
+            public static Sliders Neutral { get { return new Sliders { Detail = 1f, Fertile = Soil.Plain, Forest = Soil.Plain, Sizes = Sizes.Plain, Grass = 1f, Earth = 1f, Paving = 1f, Roads = 1f, Rock = 1f }; } }
         }
 
         private const int None = -1;
@@ -344,11 +346,14 @@ namespace CS1Visuals
 
         private float LightOf(Part p) { return p == Part.Grass ? _sliders.Grass : p == Part.Earth || p == Part.Gravel ? _sliders.Earth : p == Part.Paving ? _sliders.Paving : p == Part.Roads ? _sliders.Roads : _sliders.Rock; }
 
+        /// <summary>How often a texture is laid out per meter when the slider for its size is used. The bumps of cliffs and sand are one texture, which follows the cliffs.</summary>
+        private float Sized(Slot s, float often) { return often / _sliders.Sizes.Of(s.Part); }
+
         /// <summary>What a slot should show with the choices and sliders of this moment.</summary>
         private Recipe Want(Slot s)
         {
             string from = From(s.Part);
-            Recipe r = new Recipe { From = from, Source = s.Own, Kind = None, Often = OwnOften(s), Look = GroundPaint.Look.Plain };
+            Recipe r = new Recipe { From = from, Source = s.Own, Kind = None, Often = Sized(s, OwnOften(s)), Look = GroundPaint.Look.Plain };
             bool finished = false;
             if (IsTheme(from))
             {
@@ -357,7 +362,7 @@ namespace CS1Visuals
                 if (s.Loaded != null)
                 {
                     r.Source = s.Loaded;
-                    if (s.Often != null) r.Often = _known[from].Number(s.Often, r.Often);
+                    if (s.Often != null) r.Often = Sized(s, _known[from].Number(s.Often, OwnOften(s)));
                     finished = _known[from].Texture(s.Field).Finished;
                 }
             }
@@ -370,7 +375,7 @@ namespace CS1Visuals
             // The recommended ground and what is made from it already have their patches.
             if (finished) look.Even = s.Part == Part.Rock ? 0f : 1f - _sliders.Variety;
             else if (ours || s.Loose && from != Parts.Map) look.Variety = _sliders.Variety;
-            if (ours) return new Recipe { From = from, Source = s.Own, Kind = s.Natural, Size = largest, Copies = 1, Often = 1f / GroundPaint.Meters(s.Natural), Look = look };
+            if (ours) return new Recipe { From = from, Source = s.Own, Kind = s.Natural, Size = largest, Copies = 1, Often = Sized(s, 1f / GroundPaint.Meters(s.Natural)), Look = look };
             // A few themes lack the smaller copies, and without them the ground would flicker in the distance.
             Texture2D plain = r.Source as Texture2D;
             if (r.Source == null || look.Same(GroundPaint.Look.Plain) && (from == Parts.Map || plain == null || plain.mipmapCount > 1)) return r;

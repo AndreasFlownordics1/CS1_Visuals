@@ -81,6 +81,7 @@ namespace CS1Visuals
             yield return StartCoroutine(Play());
             yield return StartCoroutine(PlayList());
             yield return StartCoroutine(PlaySoil());
+            yield return StartCoroutine(PlaySizes());
             yield return StartCoroutine(PlayMixes());
             yield return StartCoroutine(PlaySkies());
             yield return StartCoroutine(PlayView());
@@ -796,7 +797,7 @@ namespace CS1Visuals
 
             yield return StartCoroutine(Click(Button("Ore")));
             yield return StartCoroutine(WaitForPictures());
-            Check(Label("Forest floor") == null && Label(Text.RecommendedGround) == null && Label(Text.NaturalGround) == null && IsChosen(Text.MapGround), "ore has no sliders, and the mod has no ore of its own to choose");
+            Check(Label("Forest floor") == null && Label(Text.RecommendedGround) == null && Label(Text.NaturalGround) == null && Label("Ore size") != null && IsChosen(Text.MapGround), "ore has a slider for its size, and the mod has no ore of its own to choose");
             for (int i = 0; i < 20 && Card(some) == null; i++) yield return StartCoroutine(Click(Icon(Root, UiKit.Next)));
             yield return StartCoroutine(Click(Card(some)));
             yield return StartCoroutine(Click(Button("Oil")));
@@ -826,6 +827,32 @@ namespace CS1Visuals
             Check(Now.From(Part.Ore) == Parts.Automatic && Now.From(Part.Oil) == Parts.Automatic && Dots() == 0 && IsChosen(Text.RecommendedGround), "and on the first page all of them");
             yield return StartCoroutine(Click(Label("Woods").parent));
             Check(Now[P.ForestColor] == brown && Now[P.Forest] == 100 && Now.From(Part.Forest) == some.Key && Now.From(Part.Oil) == other.Key && IsChosen("Woods"), "the mix brings its colors back");
+        }
+
+        /// <summary>How large the texture of a part is, below the cards to choose it from.</summary>
+        private IEnumerator PlaySizes()
+        {
+            _controller.Settings = Settings.Defaults();
+            Open(Text.ThemesTab);
+            _panel.Refresh();
+            yield return StartCoroutine(Click(Button(Text.AllParts)));
+            Check(Label("Grass size") == null, "all parts together have no size");
+            yield return StartCoroutine(Click(Button("Gravel")));
+            yield return StartCoroutine(WaitForPictures());
+            Check(Label("Gravel size") != null && Label("Earth size") == null && Dots() == 0, "gravel has a slider for its size");
+            CheckTexts("the size of gravel");
+            CheckSharp("the size of gravel", Root);
+            yield return StartCoroutine(Shoot("size 1 usual"));
+            yield return StartCoroutine(Click(Slider("Gravel size"), 0.9f));
+            yield return StartCoroutine(WaitForPictures());
+            Check(Now[P.GravelSize] > 300 && Now[P.EarthSize] == 100 && Dots() == 1 && !Now.LookAdjusted, "it changes only the gravel, and a dot tells it: " + Now[P.GravelSize]);
+            yield return StartCoroutine(Shoot("size 2 large"));
+            yield return StartCoroutine(Click(Button("Roads")));
+            yield return StartCoroutine(WaitForPictures());
+            Check(Label("Gravel size") == null, "roads have no size");
+            yield return StartCoroutine(Click(Button("Gravel")));
+            yield return StartCoroutine(Click(Button(Text.ResetPage)));
+            Check(Now[P.GravelSize] == 100 && Dots() == 0, "reset puts the size back");
         }
 
         /// <summary>Mixes the player saves under a name, and finished ones from the Workshop.</summary>

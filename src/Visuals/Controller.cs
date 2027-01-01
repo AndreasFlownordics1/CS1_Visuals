@@ -30,7 +30,7 @@ namespace CS1Visuals
         /// <summary>Whether a slider does something on this PC. Some need our own shaders.</summary>
         public bool Has(Param p)
         {
-            if ((p.Group == Params.Ground || Params.IsSoil(p.Id)) && _themeMixer) return false;
+            if ((p.Group == Params.Ground || Params.IsOfPart(p.Id)) && _themeMixer) return false;
             if (p.Id == P.CitySpeed) return true;
             if (p.Group == Params.Distance) return _distances != null;
             if (p.Group == Params.View) return _view != null;
@@ -616,7 +616,7 @@ namespace CS1Visuals
         {
             return new Ground.Sliders
             {
-                Variety = v.Share(P.Variety), Detail = 1f + v.Balance(P.GroundDetail), Dry = v.Balance(P.DryGrass), Fertile = s.SoilOf(Part.Fertile), Forest = s.SoilOf(Part.Forest),
+                Variety = v.Share(P.Variety), Detail = 1f + v.Balance(P.GroundDetail), Dry = v.Balance(P.DryGrass), Fertile = s.SoilOf(Part.Fertile), Forest = s.SoilOf(Part.Forest), Sizes = s.Sizes,
                 Grass = Light(v, P.GrassLight), Earth = Light(v, P.EarthLight), Paving = Light(v, P.PavingLight), Roads = Light(v, P.RoadLight), Rock = Light(v, P.RockLight)
             };
         }

@@ -22,7 +22,8 @@ namespace CS1Visuals
         ToolColors, ZoneGrid, ToolText, ZoneColors, ToolSizes, ToolViews,
         RoadEdges, RoadEdgeStrength,
         FertileLight, FertileColor, FertileWarmth, Forest, ForestLight, ForestColor, ForestWarmth,
-        CitySpeed
+        CitySpeed,
+        GrassSize, EarthSize, GravelSize, PavingSize, RockSize, SandSize, OreSize, OilSize
     }
 
     /// <summary>A switch is only off or on, 0 or 1. A choice is the number of one of Params.Choices, and a lapse that of a length of the day.</summary>
@@ -93,7 +94,27 @@ namespace CS1Visuals
         private static readonly P[] FertileSoil = { P.Fertile, P.FertileLight, P.FertileColor, P.FertileWarmth }, ForestSoil = { P.Forest, P.ForestLight, P.ForestColor, P.ForestWarmth };
         /// <summary>For a part of the ground that is only a color: how clearly it shows, its brightness, its color and its warmth. Null for the others.</summary>
         public static P[] SoilOf(Part p) { return p == Part.Fertile ? FertileSoil : p == Part.Forest ? ForestSoil : null; }
-        public static bool IsSoil(P id) { return Array.IndexOf(FertileSoil, id) >= 0 || Array.IndexOf(ForestSoil, id) >= 0; }
+        /// <summary>The slider for how large the texture of a part is, alone in a list. Null for a part without one.</summary>
+        private static P[] SizeOf(Part p)
+        {
+            switch (p)
+            {
+                case Part.Grass: return new P[] { P.GrassSize };
+                case Part.Earth: return new P[] { P.EarthSize };
+                case Part.Gravel: return new P[] { P.GravelSize };
+                case Part.Paving: return new P[] { P.PavingSize };
+                case Part.Rock: return new P[] { P.RockSize };
+                case Part.Sand: return new P[] { P.SandSize };
+                case Part.Ore: return new P[] { P.OreSize };
+                case Part.Oil: return new P[] { P.OilSize };
+                default: return null;
+            }
+        }
+        /// <summary>The sliders that the Themes page has for a part of the ground, or null.</summary>
+        public static P[] OfPart(Part p) { return SoilOf(p) ?? SizeOf(p); }
+        public static bool IsSize(P id) { return id >= P.GrassSize && id <= P.OilSize; }
+        /// <summary>Whether a slider belongs to a part of the ground, so that the Themes page shows it and a mix keeps it.</summary>
+        public static bool IsOfPart(P id) { return IsSize(id) || Array.IndexOf(FertileSoil, id) >= 0 || Array.IndexOf(ForestSoil, id) >= 0; }
 
         static Params()
         {
@@ -119,6 +140,16 @@ namespace CS1Visuals
             Soil(P.ForestLight, "Forest floor brightness", "Makes the ground under trees darker or lighter.");
             Soil(P.ForestColor, "Forest floor color", "From green moss to brown leaves and needles.");
             Soil(P.ForestWarmth, "Forest floor warmth", "From cool, grey shade to warm, yellow soil.");
+
+            // How large each texture is laid out.
+            Size(P.GrassSize, "Grass size", "How large the grass texture is. Larger repeats less, smaller looks finer.");
+            Size(P.EarthSize, "Earth size", "How large the texture of bare dirt is. Larger repeats less, smaller looks finer.");
+            Size(P.GravelSize, "Gravel size", "How large the gravel texture is. Larger repeats less, smaller looks finer.");
+            Size(P.PavingSize, "Paving size", "How large the slabs of paved ground are.");
+            Size(P.RockSize, "Rock size", "How large the texture of cliffs is. Larger repeats less, smaller looks finer.");
+            Size(P.SandSize, "Sand size", "How large the sand texture is. Larger repeats less, smaller looks finer.");
+            Size(P.OreSize, "Ore size", "How large the ore texture is. Larger repeats less, smaller looks finer.");
+            Size(P.OilSize, "Oil size", "How large the oil texture is. Larger repeats less, smaller looks finer.");
 
             Balance(P.Brightness, "Color", "Brightness", "Makes the whole picture lighter or darker.");
             Balance(P.Contrast, "Color", "Contrast", "The difference between light and dark areas.");
@@ -246,6 +277,9 @@ namespace CS1Visuals
             bool share = id == P.Fertile || id == P.Forest;
             Add(id, null, name, help, share ? 0 : -100, share ? 200 : 100, 1, share ? 100 : 0, share ? Unit.Percent : Unit.Signed, false);
         }
+
+        /// <summary>A share of the size the theme gives a texture.</summary>
+        private static void Size(P id, string name, string help) { Add(id, null, name, help, 25, 400, 5, 100, Unit.Percent, false); }
 
         /// <summary>A share of the distance the game has for this kind of thing. More costs time in every frame, so no preset changes it.</summary>
         private static void Far(P id, string name, string help, float max) { Add(id, Distance, name, help, 25, max, 5, 100, Unit.Percent, false); }
