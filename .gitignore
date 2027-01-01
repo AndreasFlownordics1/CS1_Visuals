@@ -1,3 +1,16 @@
 bin/
 __pycache__/
+# Notes and files for the author
+NOTES.md
+workshop/source-code.txt
+results/
+.claude/
+.codegpt-game.json
+AUDIT.md
+CS1-mod-plan.md
+CS1_Visuals-prompt.md
+CS1_Visuals-ui-prototype.html
+research/
+# The ground textures were given for this mod only, and are not shared here
+ground/
 assets/Ground/

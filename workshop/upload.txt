@@ -1,0 +1,27 @@
+Title
+CS1_Visuals
+
+Text
+WORKSHOP.txt in the project folder. Paste everything under the description line.
+
+Preview
+PreviewImage.png for Content Manager, 644 x 644.
+preview.jpg for the Workshop page, 1920 x 1080.
+
+Gallery, in this order
+01-city.jpg
+02-valley.jpg
+03-river.jpg
+04-presets.jpg
+05-luts.jpg
+06-themes.jpg
+07-skies.jpg
+08-light.jpg
+09-detail.jpg
+10-view.jpg
+
+Required item
+Harmony, workshop 2040656402
+
+Tags
+Mod

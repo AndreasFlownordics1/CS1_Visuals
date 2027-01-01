@@ -1,0 +1,52 @@
+[h1]A better picture from the first load, with one panel[/h1]
+
+Load a city and Recommended is already on. Light, shadows, colors, ground and sky are set. Open the panel with the Visuals button, or Ctrl + Shift + V. Hold to compare to see the game's own picture at the same hour.
+
+[h1]Do you come from the old visual mods?[/h1]
+Turn off Render It!, Lumina, Play It!, Theme Mixer, AD Cloud Replacer and Visibility Control. Turn this one on, and load your city from the main menu. The city is the same with or without this mod. It writes nothing into the save. Profiles from Render It! are not taken over. Sky packs, cubemaps, map themes and Theme Mixer mixes can stay. This mod reads them.
+
+[h1]How to begin[/h1]
+[list]
+[*]Press Ctrl + Shift + V, or the Visuals button in the city. Drag the button to move it.
+[*]Recommended is already chosen. Click another preset, or change anything under Adjust.
+[*]Hold to compare. A click on the preset picture puts Recommended back.
+[*]Esc closes the panel.
+[/list]
+The bottom of the panel says what the mouse points at.
+
+[h1]What you can do[/h1]
+[list]
+[*]Start with Recommended, or pick Clear air, Golden or Soft haze. Three places hold your own presets. Strength goes from the game's own picture to the full look.
+[*]Set the hour you see, or follow the city's clock. Time lapse moves the light through a day. The city's clock stays as it is.
+[*]Show clear air, rain or fog, whatever the weather in the city is. On winter maps the rain is snow. Under Adjust, Air you set how hard it rains or snows, and how thick the fog is. Only the picture changes.
+[*]Choose one of twelve LUTs, or one from the game, the Workshop, or your own PNG files.
+[*]Give the city the ground that comes with the mod, the one it paints itself, the map's own, or any map theme on your computer. Grass, earth, paving, roads, rock, sand, ore, oil, fertile land, forest and water can each take another theme. Save a mix under a name.
+[*]Set strength, brightness, color and warmth for fertile land, and for the color that trees leave on the ground. Those sliders are under Themes.
+[*]Put a photo of a real sky behind the city, one for the day and one for the night. Water and windows mirror it too.
+[*]Change color, light, tones, sky, air, ground, water, shadows, effects, detail and distance. A small mark shows the preset's own value.
+[*]Hide problem icons, city borders, names, contour lines, zones and districts, or keep the game's own choices.
+[*]Hide the black edges where two roads lie close at different heights. Recommended starts with that on.
+[*]Let Keep it smooth lower shadows and distant detail only when the game drops below the frame rate you chose.
+[*]Let the city live more slowly than the game's slowest speed, down to 0.1x, so a heavy city needs less processor time. The slider is City speed under Adjust, Distance. The camera and the panels keep their speed.
+[*]Set when trees, buildings, roads, vehicles, props and people switch to the simple model, in Options > CS1_Visuals. Game and 100 % stand for the game's own distance. Glass keeps its full model farther away, and additive shader lights follow the hour in the picture.
+[*]Press Ctrl+. before a screenshot. Everything within 1 km is then drawn in full, and trees at any distance. Press it again to go back.
+[/list]
+
+[h1]Good to know[/h1]
+[list]
+[*]It needs Harmony for the black edges under roads. The rest of the picture still works without it.
+[*]The mod writes nothing to the city. A city saved with it opens without it. Closing the city, or turning the mod off, puts every original value back.
+[*]Turn off Render It!, Lumina, Play It! and AD Cloud Replacer while this mod is on. If one of them is still on, the panel names it.
+[*]If Theme Mixer is on, it keeps the ground. If ROTTERdam is on, it keeps the road edges. If Toggle It! is on, what it hides stays hidden. If CS1_BuildAssist is on, it decides what the city shows, such as names and zones. Turn Visibility Control off. This mod now sets the draw distances, the additive shader lights and the glass models.
+[*]Quality Balanced is for building. High is for the finished picture.
+[*]You can change the shortcut and hide the Visuals button in Options > CS1_Visuals.
+[/list]
+
+[h1]If something goes wrong[/h1]
+Write what you did and what happened. The game's log, output_log.txt in the folder Cities_Data, has lines with [CS1_Visuals] in them. Copy only those, and the lines right below them that begin with "at". Other lines can have codes for your login in them.
+If you want help, or you have an idea, write on [url=https://discord.gg/kJfGfsczhc]Discord[/url].
+
+[h1]Thanks[/h1]
+The ideas come from [url=https://steamcommunity.com/sharedfiles/filedetails/?id=1794015399]Render It![/url] by Keallu, [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2983036781]Lumina[/url] by Nyoko, [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2741726428]Play It![/url] by Keallu, [url=https://steamcommunity.com/sharedfiles/filedetails/?id=1899640536]Theme Mixer 2[/url] by TPB, [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3031623332]Theme Mixer 2.5[/url] by Nyoko, [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2077102792]AD Cloud Replacer[/url] by neinnew, [url=https://steamcommunity.com/sharedfiles/filedetails/?id=1764637396]Toggle It![/url] by Keallu, [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2474567113]ROTTERdam[/url] by xlf1024 and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2966894510]Visibility Control[/url] by algernon. The additive shader lights and the distances of glass models are based on code from Visibility Control, by algernon and others. Its MIT license comes with the source code, in THIRD-PARTY.txt. The rest of the code and the panel are new.
+
+Source Code: https://github.com/AndreasFlownordics1/CS1_Visuals

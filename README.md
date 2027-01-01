@@ -4,7 +4,7 @@ A mod for Cities: Skylines 1 that improves the picture and has one panel for all
 
 [Get it on the Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3863201176)
 
-![A landscape with the mod](picture.jpg)
+![A landscape with the mod](workshop/01-city.jpg)
 
 ## What is here
 
@@ -15,6 +15,8 @@ A mod for Cities: Skylines 1 that improves the picture and has one panel for all
 | `luts` | The scripts that make the LUTs |
 | `assets` | The LUTs, the pictures in the panel and the built shader file |
 | `tests` | The tests. Those in `tests/panel` and `tests/shaders` need the Unity 5.6.7f1 editor |
+| `src/Diagnostics` | A small mod of its own that measures how the game draws. It is only for development |
+| `workshop` | What belongs to the Workshop page. `WORKSHOP.txt` has the text of the page |
 
 The ground textures are not here. They are made from textures by theme creators who gave them for this mod, and they come with the mod on the Workshop.
 

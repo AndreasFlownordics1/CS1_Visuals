@@ -1,5 +1,5 @@
 # Builds both mods with the .NET 3.5 compiler in Windows, against the game's own assemblies.
-# -ToShare builds only Visuals, with the version for the Workshop, in bin\share\Content. Use workshop.ps1 for all that goes there.
+# -ToShare builds only Visuals, with the version for the Workshop, in bin\share\Content. Use workshop.ps1 in CS1_Workshop for all that goes there.
 param([string]$Game = 'C:\Program Files (x86)\Steam\steamapps\common\Cities_Skylines', [string]$Workshop = 'C:\Program Files (x86)\Steam\steamapps\workshop\content\255710', [switch]$ToShare)
 $ErrorActionPreference = 'Stop'
 $managed = Join-Path $Game 'Cities_Data\Managed'
