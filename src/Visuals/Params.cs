@@ -223,7 +223,7 @@ namespace CS1Visuals
 
             Balance(P.Shadow, "Shadows", "Shadow darkness", "How dark shadows are on buildings and streets.");
             Add(P.Softness, "Shadows", "Shadow softness", "Edges get softer the farther a shadow falls, as in real sunlight. At 0 they are the game's own.", 0, 100, 1, 0, Unit.Percent, true);
-            Add(P.ShadowRange, "Shadows", "Shadow distance", "How far away shadows are drawn, next to the game's own setting. Shadows farther away can slow the game.", 50, 200, 5, 100, Unit.Percent, false);
+            Add(P.ShadowRange, "Shadows", "Shadow distance", "How far away shadows are drawn. It overrules camera mods. A high value can slow the game.", 50, 300, 5, 100, Unit.Percent, false);
             Add(P.Corners, "Shadows", "Corner shading", "Soft shade where walls meet the ground and in narrow gaps.", 0, 100, 1, 0, Unit.Percent, true);
             Add(P.CornerSize, "Shadows", "Corner shading size", "How far the soft shade reaches from a corner.", 1, 20, 1, 6, Unit.Meters, true);
 

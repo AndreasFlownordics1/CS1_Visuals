@@ -63,7 +63,7 @@ namespace CS1Visuals
             Vector3 from = new Vector3(0.1f, 0.3f, 0.6f), to = new Vector3(0.3f, 0.5f, 0.75f);
             Color32[] near = Shot("late-near", 4096, from, 300), far = Shot("late-far", 4096, to, 900);
             ShadowDistance distance = new ShadowDistance();
-            Camera.CameraCallback late = delegate(Camera c) { QualitySettings.shadowDistance = distance.Next(QualitySettings.shadowDistance, 3f); QualitySettings.shadowCascade4Split = to; };
+            Camera.CameraCallback late = delegate(Camera c) { QualitySettings.shadowDistance = distance.Next(QualitySettings.shadowDistance, 300f, 3f); QualitySettings.shadowCascade4Split = to; };
             Camera.onPreCull += late;
             Color32[] moved;
             try { moved = Shot("late-moved", 4096, from, 300); } finally { Camera.onPreCull -= late; }

@@ -41,6 +41,7 @@ namespace CS1Visuals
         private readonly float _fogDensity, _fogStart, _foggyDensity, _foggyStart, _noise, _foggyNoise, _edge, _horizon, _sunShadow, _moonShadow;
         private readonly Vector3 _waves, _waveShift;
         private readonly ShadowDistance _shadowDistance = new ShadowDistance();
+        private readonly ColossalFramework.SavedInt _shadowOption = new ColossalFramework.SavedInt(global::Settings.shadowsDistance, global::Settings.gameSettingsFile, DefaultSettings.shadowsDistance, true);
         private float _shadowShare = 1f;
         private readonly float _maxCoverage, _maxRain, _maxRainParticles;
         private readonly bool _winter;
@@ -378,12 +379,24 @@ namespace CS1Visuals
             _ownClouds.Draw(_maxCoverage * cover, white * (1f - keep), (1f + 2f * white * _day.DayTime) * (1f - 0.6f * _overcast), 0.85f * _overcast);
         }
 
+        /// <summary>How far the game itself would draw shadows, whatever a camera mod has set.</summary>
+        private float GameShadows
+        {
+            get
+            {
+                // Mods that walk through the city switch the game's camera off, and its numbers then say nothing about the view.
+                if (!_camera.enabled) return -1f;
+                float away = _camera.m_currentSize * Mathf.Max(0f, 1f - _camera.m_currentHeight / _camera.m_maxDistance) / Mathf.Tan(Mathf.Deg2Rad * _view.fieldOfView);
+                return ShadowDistance.Own(away, _shadowOption.value);
+            }
+        }
+
         /// <summary>Call right before the main camera draws, after the game has set its shader values for the frame.</summary>
         public void BeforeDrawing()
         {
             ColorLights();
             // The camera has written its distance by now, and the game takes the gap between shadows and walls from it in the next frame.
-            QualitySettings.shadowDistance = _shadowDistance.Next(QualitySettings.shadowDistance, _shadowShare);
+            QualitySettings.shadowDistance = _shadowDistance.Next(QualitySettings.shadowDistance, GameShadows, _shadowShare);
             FitShadows();
             _blur.StayOff();
             _grainEffect.StayOff();

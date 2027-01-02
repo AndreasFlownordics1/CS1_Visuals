@@ -945,9 +945,11 @@ internal static class Tests
         Check(Cascades.FirstStep(Cascades.Nearest(112, 35, 45), 1168, far) == far, "a small camera move leaves the shadow maps alone");
         Check(!float.IsNaN(Cascades.End(Cascades.FirstStep(Cascades.Nearest(-5, -80, 45), 0, 99), 0)), "a camera below ground gives valid shadow maps");
         ShadowDistance reach = new ShadowDistance();
-        Check(reach.Next(400, 1.5f) == 600 && reach.Next(600, 1.5f) == 600 && reach.Next(400, 1.5f) == 600, "the shadow distance is not multiplied twice");
-        Check(reach.Next(800, 1.5f) == 1200 && reach.Next(1200, 0.5f) == 400, "the shadow distance follows the camera, other mods and the slider");
-        Check(reach.Back(400) == 800 && reach.Back(700) == 700, "the shadow distance goes back to what was asked for");
+        Check(reach.Next(400, -1, 1.5f) == 600 && reach.Next(600, -1, 1.5f) == 600 && reach.Next(400, -1, 1.5f) == 600, "the shadow distance is not multiplied twice");
+        Check(reach.Next(900, 400, 1.5f) == 600 && reach.Next(600, 400, 0.5f) == 200, "the game's own shadow distance wins over a camera mod");
+        Check(Math.Abs(ShadowDistance.Own(158.1f, 2) - 1168.9f) < 1f && Math.Abs(ShadowDistance.Own(338.9f, 2) - 1590.8f) < 1f, "the shadow distance is the one measured in the game");
+        Check(ShadowDistance.Own(9000, 1) == 6000 && ShadowDistance.Own(0, 0) == 280, "the shadow distance stays within the game's own limits");
+        Check(reach.Back(200) == 900 && reach.Back(700) == 700, "the shadow distance goes back to what was asked for");
         float[] identity = Table(N, false);
         Grading.Settings zero = new Grading.Settings();
         Check(Difference(Build(zero, null, 0), identity) < 1e-5f, "neutral settings leave colors alone");

@@ -1,1 +1,1 @@
-Version 0.32.3. Fixed: this mod overrode the shadow distance set in camera mods such as ACME. The slider for it is under Adjust > Shadows and is now called Shadow distance.
+Version 0.32.4. Shadow distance: this mod now decides it also when a camera mod such as ACME is on, starting from the game's own distance. The slider under Adjust > Shadows was called Shadow range, is now called Shadow distance and goes up to 300 %.
