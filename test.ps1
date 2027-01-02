@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v3.5\csc.exe'
 New-Item -ItemType Directory -Force "$PSScriptRoot\bin" | Out-Null
 $s = "$PSScriptRoot\src\Visuals"
-& $csc /nologo /optimize+ /warn:4 "/out:$PSScriptRoot\bin\Tests.exe" "$s\Grading.cs" "$s\Air.cs" "$s\Shade.cs" "$s\WaterTone.cs" "$s\Params.cs" "$s\Looks.cs" "$s\LutPack.cs" "$s\Settings.cs" "$s\Guard.cs" "$s\Cascades.cs" "$s\Tiles.cs" "$s\Parts.cs" "$s\Soil.cs" "$s\Themes.cs" "$s\Mixes.cs" "$s\FolderWatch.cs" "$s\GroundPicture.cs" "$s\SkyFiles.cs" "$s\RoadEdges.cs" "$s\AdditiveProfile.cs" "$s\Text.cs" "$PSScriptRoot\tests\TestPackage.cs" "$PSScriptRoot\tests\Tests.cs"
+& $csc /nologo /optimize+ /warn:4 "/out:$PSScriptRoot\bin\Tests.exe" "$s\Grading.cs" "$s\Air.cs" "$s\Shade.cs" "$s\WaterTone.cs" "$s\Params.cs" "$s\Looks.cs" "$s\LutPack.cs" "$s\Settings.cs" "$s\Guard.cs" "$s\Cascades.cs" "$s\ShadowDistance.cs" "$s\Tiles.cs" "$s\Parts.cs" "$s\Soil.cs" "$s\Themes.cs" "$s\Mixes.cs" "$s\FolderWatch.cs" "$s\GroundPicture.cs" "$s\SkyFiles.cs" "$s\RoadEdges.cs" "$s\AdditiveProfile.cs" "$s\Text.cs" "$PSScriptRoot\tests\TestPackage.cs" "$PSScriptRoot\tests\Tests.cs"
 if ($LASTEXITCODE -ne 0) { throw 'The tests did not build.' }
 & "$PSScriptRoot\bin\Tests.exe" "$PSScriptRoot\assets"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -40,6 +40,7 @@ namespace CS1Visuals
             _camera.renderingPath = RenderingPath.DeferredLighting; _camera.targetTexture = new RenderTexture(W, H, 24);
             QualitySettings.shadows = ShadowQuality.All; QualitySettings.shadowProjection = ShadowProjection.StableFit; QualitySettings.shadowCascades = 4;
             QualitySettings.shadowResolution = ShadowResolution.High;
+            r += Late();
             Vector3 game = new Vector3(0.0644f, 0.2268f, 0.4980f);
             foreach (float[] view in new float[][] { new float[] { 12, 15, 400 }, new float[] { 110, 35, 1168 }, new float[] { 350, 45, 2200 } })
             {
@@ -53,6 +54,22 @@ namespace CS1Visuals
                     r += "  size " + size + ": game splits " + Error(reference, Shot("h" + view[0] + "-" + size + "-game", size, game, view[2])) + ", fitted " + Error(reference, Shot("h" + view[0] + "-" + size + "-fit", size, fit, view[2])) + "\n";
             }
             return r;
+        }
+
+        /// <summary>The mod changes distance and maps right before the camera draws, and that has to count for the same picture.</summary>
+        private static string Late()
+        {
+            _camera.transform.position = new Vector3(5, 110, -100); _camera.transform.rotation = Quaternion.Euler(20, 0, 0);
+            Vector3 from = new Vector3(0.1f, 0.3f, 0.6f), to = new Vector3(0.3f, 0.5f, 0.75f);
+            Color32[] near = Shot("late-near", 4096, from, 300), far = Shot("late-far", 4096, to, 900);
+            ShadowDistance distance = new ShadowDistance();
+            Camera.CameraCallback late = delegate(Camera c) { QualitySettings.shadowDistance = distance.Next(QualitySettings.shadowDistance, 3f); QualitySettings.shadowCascade4Split = to; };
+            Camera.onPreCull += late;
+            Color32[] moved;
+            try { moved = Shot("late-moved", 4096, from, 300); } finally { Camera.onPreCull -= late; }
+            string found = "late: near to far " + Error(near, far) + ", moved to far " + Error(moved, far) + "\n";
+            if (Error(near, far) == "0.000" || Error(moved, far) != "0.000") throw new Exception("Shadow distance set before drawing does not count. " + found);
+            return found;
         }
 
         /// <summary>The same picture made of strips, each with its own small shadow range, so every part is sharp.</summary>

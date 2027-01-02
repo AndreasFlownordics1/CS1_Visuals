@@ -40,7 +40,9 @@ namespace CS1Visuals
         private readonly Gradient _nightZenith;
         private readonly float _fogDensity, _fogStart, _foggyDensity, _foggyStart, _noise, _foggyNoise, _edge, _horizon, _sunShadow, _moonShadow;
         private readonly Vector3 _waves, _waveShift;
-        private readonly float _minShadowDistance, _maxShadowDistance, _maxCoverage, _maxRain, _maxRainParticles;
+        private readonly ShadowDistance _shadowDistance = new ShadowDistance();
+        private float _shadowShare = 1f;
+        private readonly float _maxCoverage, _maxRain, _maxRainParticles;
         private readonly bool _winter;
         private readonly int _weatherParams = Shader.PropertyToID("_WeatherParams"), _skyGain = Shader.PropertyToID("_ColorCorrection"), _smokeColor = Shader.PropertyToID("_FogPollutionColor");
         private readonly Rain _ownRain;
@@ -110,7 +112,6 @@ namespace CS1Visuals
             _waveShift = new Vector3(150f - 300f * day.m_SkyTint.r, 150f - 300f * day.m_SkyTint.g, 150f - 300f * day.m_SkyTint.b);
             _blur = new Blur(camera);
             _grainEffect = new HiddenEffect(camera, "m_FilmGrain");
-            _minShadowDistance = camera.m_minShadowDistance; _maxShadowDistance = camera.m_maxShadowDistance;
             // These three are optional: a map theme can lack them.
             _clouds = UnityEngine.Object.FindObjectOfType<DayNightDynamicCloudsProperties>();
             _rain = UnityEngine.Object.FindObjectOfType<RainProperties>();
@@ -196,9 +197,7 @@ namespace CS1Visuals
             _sun.shadowStrength = ShadowStrength(_sunShadow, shadow);
             // Nights are dark enough, so only the sun gets darker shadows.
             _moon.shadowStrength = ShadowStrength(_moonShadow, Mathf.Min(0f, shadow));
-            float range = v.Share(P.ShadowRange) * (original ? 1f : 1f - 0.25f * guard.Level(Guard.ShadowRange));
-            _camera.m_minShadowDistance = _minShadowDistance * range;
-            _camera.m_maxShadowDistance = _maxShadowDistance * range;
+            _shadowShare = v.Share(P.ShadowRange) * (original ? 1f : 1f - 0.25f * guard.Level(Guard.ShadowRange));
             // The game's own shadow maps are already the largest that Unity 5.6 makes, so the size can only go down.
             bool small = !original && QualitySteps(s.Quality) - guard.Level(Guard.ShadowSize) <= 0;
             _sun.shadowCustomResolution = small ? SmallShadows : _sunResolution;
@@ -338,7 +337,6 @@ namespace CS1Visuals
         /// <summary>Call every frame. The city's own weather changes slowly, and sky and clouds follow it.</summary>
         public void EveryFrame()
         {
-            FitShadows();
             bool info = InfoManager.instance.CurrentMode != InfoManager.InfoMode.None;
             if (info != _infoView) { _infoView = info; ApplyAir(); }
             if (_raining > 0f) _ownRain.Draw(_maxRainParticles * _raining, _maxRain * _raining);
@@ -384,6 +382,9 @@ namespace CS1Visuals
         public void BeforeDrawing()
         {
             ColorLights();
+            // The camera has written its distance by now, and the game takes the gap between shadows and walls from it in the next frame.
+            QualitySettings.shadowDistance = _shadowDistance.Next(QualitySettings.shadowDistance, _shadowShare);
+            FitShadows();
             _blur.StayOff();
             _grainEffect.StayOff();
             // The game does this too, but not when it finds another mod's camera. Smooth edges sets it to 0 for every picture.
@@ -576,7 +577,8 @@ namespace CS1Visuals
             }
             if (_clouds != null) _clouds.m_MaxCoverage = _maxCoverage;
             ApplySprites(null, true);
-            if (_camera != null) { _camera.m_minShadowDistance = _minShadowDistance; _camera.m_maxShadowDistance = _maxShadowDistance; _blur.Set(1f); }
+            QualitySettings.shadowDistance = _shadowDistance.Back(QualitySettings.shadowDistance);
+            if (_camera != null) _blur.Set(1f);
             RestoreSplits();
             if (_sun != null) { _sun.shadowStrength = _sunShadow; _sun.shadowCustomResolution = _sunResolution; }
             if (_moon != null) { _moon.shadowStrength = _moonShadow; _moon.shadowCustomResolution = _moonResolution; }

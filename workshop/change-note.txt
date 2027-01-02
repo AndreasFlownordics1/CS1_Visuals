@@ -1,1 +1,1 @@
-Version 0.32.2. Fixed: the sliders under Detail and the corner shading did nothing when another mod draws the city with dynamic resolution, such as Lumina. The note about other mods now also says which mod it found.
+Version 0.32.3. Fixed: this mod overrode the shadow distance set in camera mods such as ACME. The slider for it is under Adjust > Shadows and is now called Shadow distance.
